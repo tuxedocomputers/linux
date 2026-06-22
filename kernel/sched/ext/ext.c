@@ -7,7 +7,7 @@
  * Copyright (c) 2022 David Vernet <dvernet@meta.com>
  */
 #include <linux/btf_ids.h>
-#include "ext_idle.h"
+#include "idle.h"
 
 /*
  * NOTE: sched_ext is in the process of growing multiple scheduler support and
