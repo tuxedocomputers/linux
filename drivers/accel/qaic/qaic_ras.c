@@ -6,6 +6,7 @@
 
 #include <asm/byteorder.h>
 #include <linux/device.h>
+#include <linux/mod_devicetable.h>
 #include <linux/kernel.h>
 #include <linux/mhi.h>
 
