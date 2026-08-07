@@ -6743,6 +6743,8 @@ find_proxy_task(struct rq *rq, struct task_struct *donor, struct rq_flags *rf)
 	}
 
 	WARN_ON_ONCE(owner && !owner->on_rq);
+	if (owner && !sched_cpu_cookie_match(rq, owner))
+		return proxy_deactivate(rq, donor);
 	return owner;
 }
 #else /* SCHED_PROXY_EXEC */
