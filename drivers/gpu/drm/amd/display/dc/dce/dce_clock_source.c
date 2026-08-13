@@ -1208,7 +1208,7 @@ static bool get_pixel_clk_frequency_100hz(
 			 */
 			modulo_hz = REG_READ(MODULO[inst]);
 			if (modulo_hz)
-				*pixel_clk_khz = div_u64((uint64_t)clock_hz*
+				*pixel_clk_khz = (unsigned int)div_u64((uint64_t)clock_hz*
 					dp_dto_ref_khz*10,
 					modulo_hz);
 			else
