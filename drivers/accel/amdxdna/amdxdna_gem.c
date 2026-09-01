@@ -69,6 +69,7 @@ amdxdna_gem_heap_alloc(struct amdxdna_gem_obj *abo)
 	mem->userptr = heap->mem.userptr + offset;
 	mem->kva = heap->mem.kva + offset;
 
+	abo->dev_heap = heap;
 	drm_gem_object_get(to_gobj(heap));
 
 unlock_out:
@@ -84,19 +85,14 @@ amdxdna_gem_destroy_obj(struct amdxdna_gem_obj *abo)
 	kfree(abo);
 }
 
-static void
-amdxdna_gem_heap_free(struct amdxdna_gem_obj *abo)
+void amdxdna_gem_heap_free(struct amdxdna_client *client,
+			   struct amdxdna_gem_obj *abo)
 {
-	struct amdxdna_gem_obj *heap;
-
-	mutex_lock(&abo->client->mm_lock);
+	mutex_lock(&client->mm_lock);
 
 	drm_mm_remove_node(&abo->mm_node);
 
-	heap = abo->client->dev_heap;
-	drm_gem_object_put(to_gobj(heap));
-
-	mutex_unlock(&abo->client->mm_lock);
+	mutex_unlock(&client->mm_lock);
 }
 
 static bool amdxdna_hmm_invalidate(struct mmu_interval_notifier *mni,
@@ -306,7 +302,7 @@ static void amdxdna_gem_dev_obj_free(struct drm_gem_object *gobj)
 	if (abo->pinned)
 		amdxdna_gem_unpin(abo);
 
-	amdxdna_gem_heap_free(abo);
+	drm_gem_object_put(to_gobj(abo->dev_heap));
 	drm_gem_object_release(gobj);
 	amdxdna_gem_destroy_obj(abo);
 }
@@ -566,8 +562,60 @@ static struct dma_buf *amdxdna_gem_dev_obj_export(struct drm_gem_object *gobj, i
 	return ERR_PTR(-EOPNOTSUPP);
 }
 
+static int amdxdna_gem_dev_obj_open(struct drm_gem_object *gobj,
+				    struct drm_file *filp)
+{
+	struct amdxdna_gem_obj *abo = to_xdna_obj(gobj);
+
+	guard(mutex)(&abo->lock);
+	if (filp->driver_priv != abo->client)
+		return -EPERM;
+	abo->open_ref++;
+
+	return 0;
+}
+
+static void amdxdna_gem_dev_obj_close(struct drm_gem_object *gobj,
+				      struct drm_file *filp)
+{
+	struct amdxdna_gem_obj *abo = to_xdna_obj(gobj);
+	struct amdxdna_client *client = NULL;
+
+	mutex_lock(&abo->lock);
+	abo->open_ref--;
+
+	/*
+	 * Freeing the heap allocation here, when the handle is closed, is
+	 * intentional. DEV BOs are carved out of a per-client drm_mm heap;
+	 * any subsequent allocation that lands on the same device address will
+	 * also belong to the same client. If the user closes the handle while
+	 * a job is still in flight the only consequence is self-inflicted
+	 * corruption within their own context -- it cannot affect other
+	 * processes. The GEM reference held by the in-flight job keeps the
+	 * amdxdna_gem_obj struct and its heap reference alive until the job
+	 * completes; it does not prevent the device address from being reclaimed
+	 * by the allocator.
+	 *
+	 * DEV BO export is rejected, and amdxdna_gem_dev_obj_open() also rejects
+	 * cross-process handles. The process arriving here is therefore always
+	 * the owning client, which is still alive. abo->client is nulled out
+	 * afterwards so code running on a lingering GEM reference cannot silently
+	 * dereference a stale pointer.
+	 */
+	if (!abo->open_ref) {
+		client = abo->client;
+		abo->client = NULL;
+	}
+	mutex_unlock(&abo->lock);
+
+	if (client)
+		amdxdna_gem_heap_free(client, abo);
+}
+
 static const struct drm_gem_object_funcs amdxdna_gem_dev_obj_funcs = {
 	.free = amdxdna_gem_dev_obj_free,
+	.open = amdxdna_gem_dev_obj_open,
+	.close = amdxdna_gem_dev_obj_close,
 	.export = amdxdna_gem_dev_obj_export,
 };
 
@@ -898,6 +946,8 @@ int amdxdna_drm_create_bo_ioctl(struct drm_device *dev, void *data, struct drm_f
 		 args->handle, args->type, abo->mem.userptr,
 		 abo->mem.dev_addr, abo->mem.size);
 put_obj:
+	if (ret && abo->type == AMDXDNA_BO_DEV)
+		amdxdna_gem_heap_free(filp->driver_priv, abo);
 	/* Dereference object reference. Handle holds it now. */
 	drm_gem_object_put(to_gobj(abo));
 	return ret;
@@ -909,7 +959,7 @@ int amdxdna_gem_pin_nolock(struct amdxdna_gem_obj *abo)
 	int ret;
 
 	if (abo->type == AMDXDNA_BO_DEV)
-		abo = abo->client->dev_heap;
+		abo = abo->dev_heap;
 
 	if (is_import_bo(abo))
 		return 0;
@@ -934,7 +984,7 @@ int amdxdna_gem_pin(struct amdxdna_gem_obj *abo)
 void amdxdna_gem_unpin(struct amdxdna_gem_obj *abo)
 {
 	if (abo->type == AMDXDNA_BO_DEV)
-		abo = abo->client->dev_heap;
+		abo = abo->dev_heap;
 
 	if (is_import_bo(abo))
 		return;
