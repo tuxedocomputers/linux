@@ -211,7 +211,7 @@ int main(int argc, char **argv)
 	printf("SKIPPED: %u\n", skipped);
 	printf("FAILED:  %u\n", failed);
 
-	return 0;
+	return exit_req ? 1 : 0;
 }
 
 void scx_test_register(struct scx_test *test)
