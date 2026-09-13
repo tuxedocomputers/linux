@@ -96,7 +96,7 @@ static int show_proc_session(struct seq_file *m, void *v)
 	down_read(&sess->chann_lock);
 	xa_for_each(&sess->ksmbd_chann_list, id, chan) {
 #if IS_ENABLED(CONFIG_IPV6)
-		if (chan->conn->inet_addr)
+		if (!chan->conn->is_ipv6)
 			seq_printf(m, "%-20s\t%pI4\n", "client",
 					&chan->conn->inet_addr);
 		else
@@ -219,7 +219,7 @@ static int show_proc_sessions(struct seq_file *m, void *v)
 			ksmbd_user_session_get(session);
 
 #if IS_ENABLED(CONFIG_IPV6)
-			if (!chan->conn->inet_addr)
+			if (chan->conn->is_ipv6)
 				seq_printf(m, " %-40pI6c", &chan->conn->inet6_addr);
 			else
 #endif

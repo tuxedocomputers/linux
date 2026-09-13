@@ -44,7 +44,7 @@ static int proc_show_clients(struct seq_file *m, void *v)
 		ktime_get_real_ts64(&now);
 		t = timespec64_sub(now, t);
 #if IS_ENABLED(CONFIG_IPV6)
-		if (!conn->inet_addr)
+		if (conn->is_ipv6)
 			seq_printf(m, "%-20pI6c", &conn->inet6_addr);
 		else
 #endif
