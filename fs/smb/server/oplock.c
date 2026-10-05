@@ -78,6 +78,7 @@ static void lease_add_list(struct oplock_info *opinfo)
 	spin_unlock(&lb->lb_lock);
 }
 
+/* The caller holds lease_list_lock for write. */
 static void lease_del_list(struct oplock_info *opinfo)
 {
 	struct lease_table *lb = opinfo->o_lease->l_lb;
@@ -94,6 +95,10 @@ static void lease_del_list(struct oplock_info *opinfo)
 	list_del_init(&opinfo->lease_entry);
 	opinfo->o_lease->l_lb = NULL;
 	spin_unlock(&lb->lb_lock);
+	if (list_empty(&lb->lease_list)) {
+		list_del(&lb->l_entry);
+		kfree(lb);
+	}
 }
 
 static struct lease_table *alloc_lease_table(struct oplock_info *opinfo)
@@ -1128,32 +1133,18 @@ static void oplock_break_drain_none(struct list_head *head,
 	}
 }
 
-void destroy_lease_table(struct ksmbd_conn *conn)
+void destroy_lease_table(void)
 {
-	struct lease_table *lb, *lbtmp;
+	struct lease_table *lb;
 	struct oplock_info *opinfo;
 
 	write_lock(&lease_list_lock);
-	if (list_empty(&lease_table_list)) {
-		write_unlock(&lease_list_lock);
-		return;
-	}
-
-	list_for_each_entry_safe(lb, lbtmp, &lease_table_list, l_entry) {
-		if (conn && memcmp(lb->client_guid, conn->ClientGUID,
-				   SMB2_CLIENT_GUID_SIZE))
-			continue;
-again:
-		rcu_read_lock();
-		list_for_each_entry_rcu(opinfo, &lb->lease_list,
-					lease_entry) {
-			rcu_read_unlock();
-			lease_del_list(opinfo);
-			goto again;
-		}
-		rcu_read_unlock();
-		list_del(&lb->l_entry);
-		kfree(lb);
+	while (!list_empty(&lease_table_list)) {
+		lb = list_first_entry(&lease_table_list, struct lease_table,
+				      l_entry);
+		opinfo = list_first_entry(&lb->lease_list, struct oplock_info,
+					  lease_entry);
+		lease_del_list(opinfo);
 	}
 	write_unlock(&lease_list_lock);
 }
