@@ -565,7 +565,7 @@ mt7996_mac_fill_rx(struct mt7996_dev *dev, enum mt76_rxq_id q,
 		seq_ctrl = FIELD_GET(MT_RXD10_SEQ_CTRL, v2);
 
 		if (ieee80211_is_beacon(fc))
-			mt76_scan_rx_beacon(&dev->mt76, mphy->chandef.chan);
+			mt76_scan_rx_beacon(mphy, mphy->chandef.chan);
 
 		rxd += 4;
 		if ((u8 *)rxd - skb->data >= skb->len)
