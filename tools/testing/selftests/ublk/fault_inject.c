@@ -15,6 +15,7 @@ static int ublk_fault_inject_tgt_init(const struct dev_ctx *ctx,
 {
 	const struct ublksrv_ctrl_dev_info *info = &dev->dev_info;
 	unsigned long dev_size = 250UL << 30;
+	struct __kernel_timespec *delay;
 
 	if (ctx->auto_zc_fallback) {
 		ublk_err("%s: not support auto_zc_fallback\n", __func__);
@@ -35,7 +36,13 @@ static int ublk_fault_inject_tgt_init(const struct dev_ctx *ctx,
 	};
 	ublk_set_integrity_params(ctx, &dev->tgt.params);
 
-	dev->private_data = (void *)(unsigned long)(ctx->fault_inject.delay_us * 1000);
+	delay = calloc(1, sizeof(*delay));
+	if (!delay)
+		return -ENOMEM;
+
+	delay->tv_sec = ctx->fault_inject.delay_us / 1000000;
+	delay->tv_nsec = ctx->fault_inject.delay_us % 1000000 * 1000;
+	dev->private_data = delay;
 	return 0;
 }
 
@@ -44,12 +51,14 @@ static int ublk_fault_inject_queue_io(struct ublk_thread *t,
 {
 	const struct ublksrv_io_desc *iod = ublk_get_iod(q, tag);
 	struct io_uring_sqe *sqe;
-	struct __kernel_timespec ts = {
-		.tv_nsec = (long long)q->dev->private_data,
-	};
+	struct __kernel_timespec *delay = q->dev->private_data;
 
+	/*
+	 * Pass a timespec that outlives this function, since io_uring
+	 * reads it only when the SQE is submitted.
+	 */
 	ublk_io_alloc_sqes(t, &sqe, 1);
-	io_uring_prep_timeout(sqe, &ts, 1, 0);
+	io_uring_prep_timeout(sqe, delay, 1, 0);
 	sqe->user_data = build_user_data(tag, ublksrv_get_op(iod), 0, q->q_id, 1);
 
 	ublk_queued_tgt_io(t, q, tag, 1);
