@@ -291,9 +291,17 @@ static void schedule_delayed(struct ib_device *ibdev, struct id_map_entry *id)
 		id->scheduled_delete = 1;
 		queue_delayed_work(cm_wq, &id->timeout, CM_CLEANUP_CACHE_TIMEOUT);
 	} else if (id->scheduled_delete) {
-		/* Adjust timeout if already scheduled */
+		/*
+		 * Do not requeue timeout work that is already executing. The
+		 * timeout handler may be waiting for id_map_lock and will free
+		 * this entry after schedule_delayed() releases it.
+		 */
+		if (!cancel_delayed_work(&id->timeout))
+			goto out;
+
 		mod_delayed_work(cm_wq, &id->timeout, CM_CLEANUP_CACHE_TIMEOUT);
 	}
+out:
 	spin_unlock_irqrestore(&sriov->going_down_lock, flags);
 	spin_unlock(&sriov->id_map_lock);
 }
