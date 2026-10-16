@@ -402,17 +402,21 @@ static int amdgpu_userq_unmap_helper(struct amdgpu_usermode_queue *queue)
 	bool found_hung_queue = false;
 	int r = 0;
 
-	if ((queue->state == AMDGPU_USERQ_STATE_MAPPED) ||
-		(queue->state == AMDGPU_USERQ_STATE_PREEMPTED)) {
-		r = userq_funcs->unmap(queue);
-		if (r) {
-			queue->state = AMDGPU_USERQ_STATE_HUNG;
-			found_hung_queue = true;
-		} else {
-			queue->state = AMDGPU_USERQ_STATE_UNMAPPED;
+	/* The reset changes the queue state and the MES is unusable meanwhile */
+	scoped_guard(rwsem_read, &adev->reset_domain->sem) {
+		if ((queue->state == AMDGPU_USERQ_STATE_MAPPED) ||
+			(queue->state == AMDGPU_USERQ_STATE_PREEMPTED)) {
+			r = userq_funcs->unmap(queue);
+			if (r) {
+				queue->state = AMDGPU_USERQ_STATE_HUNG;
+				found_hung_queue = true;
+			} else {
+				queue->state = AMDGPU_USERQ_STATE_UNMAPPED;
+			}
 		}
 	}
 
+	/* The reset work takes the reset domain lock, call it unlocked */
 	if (found_hung_queue)
 		amdgpu_userq_detect_and_reset_queues(uq_mgr);
 
@@ -427,15 +431,20 @@ static int amdgpu_userq_map_helper(struct amdgpu_usermode_queue *queue)
 		adev->userq_funcs[queue->queue_type];
 	int r = 0;
 
-	if (queue->state == AMDGPU_USERQ_STATE_UNMAPPED) {
-		r = userq_funcs->map(queue);
-		if (r) {
-			queue->state = AMDGPU_USERQ_STATE_HUNG;
-			amdgpu_userq_detect_and_reset_queues(uq_mgr);
-		} else {
-			queue->state = AMDGPU_USERQ_STATE_MAPPED;
+	/* The reset changes the queue state and the MES is unusable meanwhile */
+	scoped_guard(rwsem_read, &adev->reset_domain->sem) {
+		if (queue->state == AMDGPU_USERQ_STATE_UNMAPPED) {
+			r = userq_funcs->map(queue);
+			if (r)
+				queue->state = AMDGPU_USERQ_STATE_HUNG;
+			else
+				queue->state = AMDGPU_USERQ_STATE_MAPPED;
 		}
 	}
+
+	/* The reset work takes the reset domain lock, call it unlocked */
+	if (r)
+		amdgpu_userq_detect_and_reset_queues(uq_mgr);
 
 	return r;
 }
@@ -919,12 +928,7 @@ amdgpu_userq_create(struct drm_file *filp, union drm_amdgpu_userq *args)
 	else
 		skip_map_queue = false;
 	if (!skip_map_queue) {
-		/* Serialize the map against an in-progress GPU reset (MES is
-		 * unresponsive during recovery), matching amdgpu_userq_cleanup().
-		 */
-		down_read(&adev->reset_domain->sem);
 		r = amdgpu_userq_map_helper(queue);
-		up_read(&adev->reset_domain->sem);
 		if (r) {
 			drm_file_err(uq_mgr->file, "Failed to map Queue\n");
 			xa_erase(&uq_mgr->userq_xa, qid);
