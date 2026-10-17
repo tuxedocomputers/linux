@@ -145,7 +145,10 @@ andx_again:
 		}
 	}
 
-	ret = cmds->proc(work);
+	if (smb2_check_compound_fid(work))
+		ret = -EBADF;
+	else
+		ret = cmds->proc(work);
 	if (conn->ops->inc_reqs)
 		conn->ops->inc_reqs(command);
 
