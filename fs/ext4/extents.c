@@ -4606,6 +4606,7 @@ static int ext4_alloc_file_blocks(struct file *file, ext4_lblk_t offset,
 	loff_t epos, old_size = i_size_read(inode);
 	unsigned int blkbits = inode->i_blkbits;
 	bool alloc_zero = false;
+	bool zero_eof;
 
 	BUG_ON(!ext4_test_inode_flag(inode, EXT4_INODE_EXTENTS));
 	map.m_lblk = offset;
@@ -4634,6 +4635,15 @@ static int ext4_alloc_file_blocks(struct file *file, ext4_lblk_t offset,
 	 */
 	credits = ext4_chunk_trans_blocks(inode, len);
 	depth = ext_depth(inode);
+
+	/*
+	 * Zero to the end of the block containing i_size.
+	 * Loading the eof block back before it is converted to unwritten
+	 * or zeroed out may leave the page cache inconsistent with the
+	 * disk, and zeroing it is redundant, so skip it.
+	 */
+	zero_eof = !(in_range(old_size >> blkbits, map.m_lblk, map.m_len) &&
+		     (flags & EXT4_GET_BLOCKS_CONVERT_UNWRITTEN || alloc_zero));
 
 retry:
 	while (len) {
@@ -4675,8 +4685,9 @@ retry:
 						      inode_get_ctime(inode));
 			if (epos > old_size) {
 				pagecache_isize_extended(inode, old_size, epos);
-				ext4_zero_partial_blocks(handle, inode,
-						     old_size, epos - old_size);
+				if (zero_eof)
+					ext4_zero_partial_blocks(handle, inode,
+						old_size, epos - old_size);
 			}
 		}
 		ret2 = ext4_mark_inode_dirty(handle, inode);
