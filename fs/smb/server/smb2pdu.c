@@ -644,8 +644,13 @@ bool is_chained_smb2_message(struct ksmbd_work *work)
 			return false;
 		}
 
-		if ((u64)get_rfc1002_len(work->response_buf) + MAX_CIFS_SMALL_BUFFER_SIZE >
-		    work->response_sz) {
+		/*
+		 * The next response starts at the 8-byte aligned end of this one.
+		 * Account for that padding when checking the standard reserve for
+		 * the next response.
+		 */
+		if ((u64)ALIGN(get_rfc1002_len(work->response_buf), 8) +
+		    MAX_CIFS_SMALL_BUFFER_SIZE > work->response_sz) {
 			pr_err("next response offset exceeds response buffer size\n");
 			return false;
 		}
