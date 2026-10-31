@@ -2450,8 +2450,6 @@ int zap_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
 			struct page *page = pmd_page(orig_pmd);
 
 			folio = page_folio(page);
-			folio_remove_rmap_pmd(folio, page, vma);
-			WARN_ON_ONCE(folio_mapcount(folio) < 0);
 			VM_BUG_ON_PAGE(!PageHead(page), page);
 		} else if (pmd_is_valid_softleaf(orig_pmd)) {
 			const softleaf_t entry = softleaf_from_pmd(orig_pmd);
@@ -2483,11 +2481,17 @@ int zap_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
 				folio_mark_accessed(folio);
 		}
 
-		if (folio_is_device_private(folio)) {
+		/*
+		 * Present and device private folios are rmappable. Remove the
+		 * rmap after transferring young+dirty to the folio.
+		 */
+		if (flush_needed || folio_is_device_private(folio)) {
 			folio_remove_rmap_pmd(folio, &folio->page, vma);
 			WARN_ON_ONCE(folio_mapcount(folio) < 0);
-			folio_put(folio);
 		}
+
+		if (folio_is_device_private(folio))
+			folio_put(folio);
 
 		spin_unlock(ptl);
 		if (flush_needed)
