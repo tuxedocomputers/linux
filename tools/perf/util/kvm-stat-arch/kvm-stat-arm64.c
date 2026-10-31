@@ -37,21 +37,21 @@ static void event_get_key(struct evsel *evsel,
 }
 
 static bool event_begin(struct evsel *evsel,
-			struct perf_sample *sample __maybe_unused,
-			struct event_key *key __maybe_unused)
-{
-	return evsel__name_is(evsel, kvm_entry_trace(EM_AARCH64));
-}
-
-static bool event_end(struct evsel *evsel,
-		      struct perf_sample *sample,
-		      struct event_key *key)
+			struct perf_sample *sample,
+			struct event_key *key)
 {
 	if (evsel__name_is(evsel, kvm_exit_trace(EM_AARCH64))) {
 		event_get_key(evsel, sample, key);
 		return true;
 	}
 	return false;
+}
+
+static bool event_end(struct evsel *evsel,
+		      struct perf_sample *sample __maybe_unused,
+		      struct event_key *key __maybe_unused)
+{
+	return evsel__name_is(evsel, kvm_entry_trace(EM_AARCH64));
 }
 
 static const struct kvm_events_ops exit_events = {
