@@ -2485,12 +2485,12 @@ int zap_huge_pmd(struct mmu_gather *tlb, struct vm_area_struct *vma,
 		 * Present and device private folios are rmappable. Remove the
 		 * rmap after transferring young+dirty to the folio.
 		 */
-		if (flush_needed || folio_is_device_private(folio)) {
+		if (flush_needed || pmd_is_device_private_entry(orig_pmd)) {
 			folio_remove_rmap_pmd(folio, &folio->page, vma);
 			WARN_ON_ONCE(folio_mapcount(folio) < 0);
 		}
 
-		if (folio_is_device_private(folio))
+		if (pmd_is_device_private_entry(orig_pmd))
 			folio_put(folio);
 
 		spin_unlock(ptl);
