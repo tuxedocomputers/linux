@@ -2304,9 +2304,9 @@ int smb2_tree_disconnect(struct ksmbd_work *work)
 		goto err_out;
 	}
 
-	ksmbd_close_tree_conn_fds(work);
-
 	err = ksmbd_tree_conn_disconnect(sess, tcon);
+
+	ksmbd_close_tree_conn_fds(work);
 	if (err) {
 		rsp->hdr.Status = STATUS_NETWORK_NAME_DELETED;
 		goto err_out;
@@ -3074,6 +3074,7 @@ int smb2_open(struct ksmbd_work *work)
 	char *name = NULL;
 	char *stream_name = NULL;
 	bool file_present = false, created = false, already_permitted = false;
+	bool request_open_ref = false, fp_published = false;
 	int share_ret, need_truncate = 0;
 	u64 time;
 	umode_t posix_mode = 0;
@@ -3190,8 +3191,12 @@ int smb2_open(struct ksmbd_work *work)
 				goto err_out2;
 
 			rc = ksmbd_reopen_durable_fd(work, dh_info.fp);
-			if (rc)
+			if (rc) {
+				if (rc == -ENOTCONN)
+					rsp->hdr.Status =
+						STATUS_NETWORK_NAME_DELETED;
 				goto err_out2;
+			}
 
 			fp = dh_info.fp;
 
@@ -3551,6 +3556,8 @@ int smb2_open(struct ksmbd_work *work)
 	if (IS_ERR(fp)) {
 		fput(filp);
 		rc = PTR_ERR(fp);
+		if (rc == -ENOTCONN)
+			rsp->hdr.Status = STATUS_NETWORK_NAME_DELETED;
 		fp = NULL;
 		goto err_out;
 	}
@@ -3990,10 +3997,20 @@ err_out1:
 
 err_out2:
 	if (!rc) {
+		/*
+		 * Keep fp alive through the remainder of CREATE.  Tree teardown can
+		 * consume the published reference as soon as FP_INITED is visible.
+		 */
+		atomic_inc(&fp->refcount);
+		request_open_ref = true;
 		rc = ksmbd_update_fstate(&work->sess->file_table, fp,
 					 FP_INITED);
-		if (!rc)
+		if (rc == -ENOENT)
+			rsp->hdr.Status = STATUS_NETWORK_NAME_DELETED;
+		if (!rc) {
+			fp_published = true;
 			rc = ksmbd_iov_pin_rsp(work, (void *)rsp, iov_len);
+		}
 	}
 	if (rc) {
 		if (rc == -EINVAL)
@@ -4006,7 +4023,7 @@ err_out2:
 			else
 				rsp->hdr.Status = STATUS_ACCESS_DENIED;
 		}
-		else if (rc == -ENOENT)
+		else if (rc == -ENOENT && !rsp->hdr.Status)
 			rsp->hdr.Status = STATUS_OBJECT_NAME_INVALID;
 		else if (rc == -EPERM)
 			rsp->hdr.Status = STATUS_SHARING_VIOLATION;
@@ -4026,9 +4043,18 @@ err_out2:
 			rsp->hdr.Status = STATUS_UNEXPECTED_IO_ERROR;
 
 		if (fp) {
-			if (dh_info.reconnected && fp == dh_info.fp)
-				ksmbd_unpublish_reopened_fd(work, fp);
-			ksmbd_fd_put(work, fp);
+			if (fp_published) {
+				/*
+				 * Tree teardown may already own the published
+				 * reference; only consume it if fp is still
+				 * FP_INITED in the file table.
+				 */
+				ksmbd_close_fd(work, fp->volatile_id);
+			} else {
+				if (dh_info.reconnected && fp == dh_info.fp)
+					ksmbd_unpublish_reopened_fd(work, fp);
+				ksmbd_fd_put(work, fp);
+			}
 		}
 		smb2_set_err_rsp(work);
 		ksmbd_debug(SMB, "Error response: %x\n", rsp->hdr.Status);
@@ -4049,6 +4075,8 @@ err_out2:
 
 	kfree(name);
 	kfree(lc);
+	if (request_open_ref)
+		ksmbd_fd_put(work, fp);
 
 	return rc;
 }
