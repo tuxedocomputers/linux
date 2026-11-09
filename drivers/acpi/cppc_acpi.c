@@ -1465,6 +1465,9 @@ bool cppc_perf_ctrs_in_pcc_cpu(unsigned int cpu)
 	struct cpc_desc *cpc_desc = per_cpu(cpc_desc_ptr, cpu);
 	struct cpc_register_resource *ref_perf_reg;
 
+	if (!cpc_desc)
+		return false;
+
 	/*
 	 * If reference perf register is not supported then we should use the
 	 * nominal perf value
