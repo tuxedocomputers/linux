@@ -2404,6 +2404,38 @@ static void __arm_smmu_tlb_inv_range(struct arm_smmu_cmdq_ent *cmd,
 	arm_smmu_cmdq_batch_submit(smmu, &cmds);
 }
 
+static noinline_for_stack void
+arm_smmu_tlb_inv_range_single(struct arm_smmu_cmdq_ent *cmd,
+			      unsigned long iova, size_t size, size_t granule,
+			      struct arm_smmu_domain *smmu_domain)
+{
+	struct arm_smmu_device *smmu = smmu_domain->smmu;
+	unsigned long tg;
+	u64 cur_tg, num_tg;
+	unsigned int scale;
+
+	if (size <= granule ||
+	    !(smmu->features & ARM_SMMU_FEAT_RANGE_INV)) {
+		__arm_smmu_tlb_inv_range(cmd, iova, size, granule, smmu_domain);
+		return;
+	}
+
+	tg = __ffs(smmu_domain->domain.pgsize_bitmap);
+	cur_tg = iova >> tg;
+	num_tg = ((iova + size - 1) >> tg) - cur_tg + 1;
+	scale = fls64((num_tg - 1) / 32);
+	if (scale > 31) {
+		arm_smmu_tlb_inv_asid(smmu, cmd->tlbi.asid);
+		return;
+	}
+
+	cmd->tlbi.tg = (tg - 10) / 2;
+	cmd->tlbi.scale = scale;
+	cmd->tlbi.num = DIV_ROUND_UP_ULL(num_tg, 1ULL << scale) - 1;
+	cmd->tlbi.addr = cur_tg << tg;
+	arm_smmu_cmdq_issue_cmd_with_sync(smmu, cmd);
+}
+
 static void arm_smmu_tlb_inv_range_domain(unsigned long iova, size_t size,
 					  size_t granule, bool leaf,
 					  struct arm_smmu_domain *smmu_domain)
@@ -2453,7 +2485,11 @@ void arm_smmu_tlb_inv_range_asid(unsigned long iova, size_t size, int asid,
 		},
 	};
 
-	__arm_smmu_tlb_inv_range(&cmd, iova, size, granule, smmu_domain);
+	if (smmu_domain->smmu->options & ARM_SMMU_OPT_FULL_CONT_RANGE_INV)
+		arm_smmu_tlb_inv_range_single(&cmd, iova, size, granule,
+					      smmu_domain);
+	else
+		__arm_smmu_tlb_inv_range(&cmd, iova, size, granule, smmu_domain);
 }
 
 static void arm_smmu_tlb_inv_page_nosync(struct iommu_iotlb_gather *gather,
@@ -4345,6 +4381,7 @@ static int arm_smmu_device_reset(struct arm_smmu_device *smmu)
 #define IIDR_IMPLEMENTER_ARM		0x43b
 #define IIDR_PRODUCTID_ARM_MMU_600	0x483
 #define IIDR_PRODUCTID_ARM_MMU_700	0x487
+#define IIDR_PRODUCTID_ARM_MMU_S3	0x498
 
 static void arm_smmu_device_iidr_probe(struct arm_smmu_device *smmu)
 {
@@ -4374,6 +4411,14 @@ static void arm_smmu_device_iidr_probe(struct arm_smmu_device *smmu)
 			smmu->options |= ARM_SMMU_OPT_CMDQ_FORCE_SYNC;
 			/* Arm errata 2268618, 2812531 */
 			smmu->features &= ~ARM_SMMU_FEAT_NESTING;
+			/* Arm erratum 3777127 */
+			smmu->options |= ARM_SMMU_OPT_FULL_CONT_RANGE_INV;
+			break;
+		case IIDR_PRODUCTID_ARM_MMU_S3:
+			/* Arm erratum 3673557 */
+			if (variant < 1 || (variant == 1 && revision < 1))
+				smmu->options |=
+					ARM_SMMU_OPT_FULL_CONT_RANGE_INV;
 			break;
 		}
 		break;
