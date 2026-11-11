@@ -955,6 +955,29 @@ static inline void vm_flags_reset_once(struct vm_area_struct *vma,
 	vma_flags_overwrite_word_once(&vma->flags, flags);
 }
 
+/*
+ * Compare VMA flags while disregarding flags which may be updated atomically
+ * under a VMA or mmap read lock.
+ */
+static inline bool vm_flags_same(vm_flags_t flags, vm_flags_t other)
+{
+	return !((flags ^ other) & ~VM_ATOMIC_SET_ALLOWED);
+}
+
+/*
+ * Overwrite a VMA's flags while retaining flags which may be updated
+ * atomically. The VMA write lock keeps those flags stable while they are
+ * copied into the replacement value.
+ */
+static inline void vma_overwrite_flags(struct vm_area_struct *vma,
+				       vm_flags_t new_flags)
+{
+	vma_assert_write_locked(vma);
+	new_flags &= ~VM_ATOMIC_SET_ALLOWED;
+	new_flags |= vma->vm_flags & VM_ATOMIC_SET_ALLOWED;
+	vm_flags_reset_once(vma, new_flags);
+}
+
 static inline void vm_flags_set(struct vm_area_struct *vma,
 				vm_flags_t flags)
 {

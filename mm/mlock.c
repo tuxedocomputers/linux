@@ -442,7 +442,7 @@ static void mlock_vma_pages_range(struct vm_area_struct *vma,
 	if (newflags & VM_LOCKED)
 		newflags |= VM_IO;
 	vma_start_write(vma);
-	vm_flags_reset_once(vma, newflags);
+	vma_overwrite_flags(vma, newflags);
 
 	lru_add_drain();
 	walk_page_range(vma->vm_mm, start, end, &mlock_walk_ops, NULL);
@@ -450,7 +450,7 @@ static void mlock_vma_pages_range(struct vm_area_struct *vma,
 
 	if (newflags & VM_IO) {
 		newflags &= ~VM_IO;
-		vm_flags_reset_once(vma, newflags);
+		vma_overwrite_flags(vma, newflags);
 	}
 }
 
@@ -472,7 +472,7 @@ static int mlock_fixup(struct vma_iterator *vmi, struct vm_area_struct *vma,
 	int ret = 0;
 	vm_flags_t oldflags = vma->vm_flags;
 
-	if (newflags == oldflags || vma_is_secretmem(vma) ||
+	if (vm_flags_same(newflags, oldflags) || vma_is_secretmem(vma) ||
 	    !vma_supports_mlock(vma))
 		/*
 		 * Don't set VM_LOCKED or VM_LOCKONFAULT and don't count.
@@ -504,7 +504,7 @@ static int mlock_fixup(struct vma_iterator *vmi, struct vm_area_struct *vma,
 	if ((newflags & VM_LOCKED) && (oldflags & VM_LOCKED)) {
 		/* No work to do, and mlocking twice would be wrong */
 		vma_start_write(vma);
-		vm_flags_reset(vma, newflags);
+		vma_overwrite_flags(vma, newflags);
 	} else {
 		mlock_vma_pages_range(vma, start, end, newflags);
 	}

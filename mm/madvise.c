@@ -156,7 +156,7 @@ static int madvise_update_vma(vm_flags_t new_flags,
 	bool set_new_anon_name = madv_behavior->behavior == __MADV_SET_ANON_VMA_NAME;
 	VMA_ITERATOR(vmi, madv_behavior->mm, range->start);
 
-	if (new_flags == vma->vm_flags && (!set_new_anon_name ||
+	if (vm_flags_same(new_flags, vma->vm_flags) && (!set_new_anon_name ||
 			anon_vma_name_eq(anon_vma_name(vma), anon_name)))
 		return 0;
 
@@ -177,7 +177,7 @@ static int madvise_update_vma(vm_flags_t new_flags,
 	if (set_new_anon_name)
 		return replace_anon_vma_name(vma, anon_name);
 
-	vm_flags_reset(vma, new_flags);
+	vma_overwrite_flags(vma, new_flags);
 	/*
 	 * If the vma become good for khugepaged to scan,
 	 * register it here without waiting a page fault that
