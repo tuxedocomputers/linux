@@ -59,7 +59,7 @@ int smbd_send(struct TCP_Server_Info *server,
 /* Interfaces to register and deregister MR for RDMA read/write */
 struct smbdirect_mr_io *smbd_register_mr(
 	struct smbd_connection *info, struct iov_iter *iter,
-	bool writing, bool need_invalidate);
+	bool writing, bool _ignored_need_invalidate);
 void smbd_deregister_mr(struct smbdirect_mr_io *mr);
 
 #else

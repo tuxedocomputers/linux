@@ -47,6 +47,7 @@ static int smbd_post_send_empty(struct smbdirect_socket *sc);
 
 static void destroy_mr_list(struct smbdirect_socket *sc);
 static int allocate_mr_list(struct smbdirect_socket *sc);
+static void smbd_invalidate_rkey(struct smbdirect_socket *sc, u32 rkey);
 
 struct smb_extract_to_rdma {
 	struct ib_sge		*sge;
@@ -776,10 +777,11 @@ static void recv_done(struct ib_cq *cq, struct ib_wc *wc)
 	bool negotiate_done = false;
 
 	log_rdma_recv(INFO,
-		      "response=0x%p type=%d wc status=%s wc opcode %d byte_len=%d pkey_index=%u\n",
-		      response, sc->recv_io.expected,
-		      ib_wc_status_msg(wc->status), wc->opcode,
-		      wc->byte_len, wc->pkey_index);
+		      "response=0x%p status=%s opcode %d byte_len=%d wc_flags=0x%x inv_rkey=0x%x\n",
+		      response, ib_wc_status_msg(wc->status), wc->opcode,
+		      wc->byte_len, wc->wc_flags,
+		      (wc->wc_flags & IB_WC_WITH_INVALIDATE) ?
+		      wc->ex.invalidate_rkey : 0);
 
 	if (wc->status != IB_WC_SUCCESS || wc->opcode != IB_WC_RECV) {
 		if (wc->status != IB_WC_WR_FLUSH_ERR)
@@ -787,6 +789,9 @@ static void recv_done(struct ib_cq *cq, struct ib_wc *wc)
 				ib_wc_status_msg(wc->status), wc->opcode);
 		goto error;
 	}
+
+	if (wc->wc_flags & IB_WC_WITH_INVALIDATE)
+		smbd_invalidate_rkey(sc, wc->ex.invalidate_rkey);
 
 	ib_dma_sync_single_for_cpu(
 		wc->qp->device,
@@ -2700,11 +2705,22 @@ static void smbd_mr_recovery_work(struct work_struct *work)
 static void smbd_mr_disable_locked(struct smbdirect_mr_io *mr)
 {
 	struct smbdirect_socket *sc = mr->socket;
+	unsigned long flags;
 
 	lockdep_assert_held(&mr->mutex);
 
 	if (mr->state == SMBDIRECT_MR_DISABLED)
 		return;
+
+	/*
+	 * smbd_invalidate_rkey() only looks at mr->mr
+	 * while need_invalidate is set, so clear it before mr->mr
+	 * is deregistered.
+	 */
+	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
+	mr->state = SMBDIRECT_MR_DISABLED;
+	mr->need_invalidate = false;
+	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
 
 	if (mr->mr)
 		ib_dereg_mr(mr->mr);
@@ -2715,8 +2731,6 @@ static void smbd_mr_disable_locked(struct smbdirect_mr_io *mr)
 	mr->mr = NULL;
 	mr->sgt.sgl = NULL;
 	mr->sgt.nents = 0;
-
-	mr->state = SMBDIRECT_MR_DISABLED;
 }
 
 static void smbd_mr_free_locked(struct kref *kref)
@@ -2745,6 +2759,11 @@ static void destroy_mr_list(struct smbdirect_socket *sc)
 
 	disable_work_sync(&sc->mr_io.recovery_work);
 
+	/*
+	 * This means we don't need explicit
+	 * xa_erase() calls below.
+	 */
+	xa_destroy(&sc->mr_io.all.tags);
 	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
 	list_splice_tail_init(&sc->mr_io.all.list, &all_list);
 	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
@@ -2829,6 +2848,25 @@ static int allocate_mr_list(struct smbdirect_socket *sc)
 		mr->socket = sc;
 
 		list_add_tail(&mr->list, &sc->mr_io.all.list);
+
+		mr->base_tag = mr->mr->rkey & ~U8_MAX;
+		ret = xa_insert_irq(&sc->mr_io.all.tags,
+				    mr->base_tag,
+				    mr,
+				    GFP_KERNEL);
+		if (ret) {
+			log_rdma_mr(ERR,
+				"xa_insert_irq() for base_tag=0x%x failed: ret=%d (%1pe)\n",
+				mr->base_tag,
+				ret, SMBDIRECT_DEBUG_ERR_PTR(ret));
+			/*
+			 * Already added to sc->mr_io.all.list,
+			 * so below we can just call
+			 * destroy_mr_list()
+			 */
+			goto xa_insert_failed;
+		}
+
 		atomic_inc(&sc->mr_io.ready.count);
 	}
 
@@ -2842,6 +2880,7 @@ ib_alloc_mr_failed:
 	mutex_destroy(&mr->mutex);
 	kfree(mr);
 kzalloc_mr_failed:
+xa_insert_failed:
 	destroy_mr_list(sc);
 	return ret;
 }
@@ -2930,13 +2969,14 @@ static int smbd_iter_to_mr(struct iov_iter *iter,
  */
 struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 				 struct iov_iter *iter,
-				 bool writing, bool need_invalidate)
+				 bool writing, bool _ignored_need_invalidate)
 {
 	struct smbdirect_socket *sc = &info->socket;
 	struct smbdirect_socket_parameters *sp = &sc->parameters;
 	struct smbdirect_mr_io *mr;
 	int rc, num_pages, num_mapped;
 	struct ib_reg_wr *reg_wr;
+	unsigned long flags;
 
 	num_pages = iov_iter_npages(iter, sp->max_frmr_depth + 1);
 	if (num_pages > sp->max_frmr_depth) {
@@ -2955,7 +2995,6 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	mutex_lock(&mr->mutex);
 
 	mr->dir = writing ? DMA_FROM_DEVICE : DMA_TO_DEVICE;
-	mr->need_invalidate = need_invalidate;
 	mr->sgt.nents = 0;
 	mr->sgt.orig_nents = 0;
 
@@ -2987,6 +3026,8 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	}
 
 	ib_update_fast_reg_key(mr->mr, ib_inc_rkey(mr->mr->rkey));
+	if (mr->mr->rkey == mr->base_tag)
+		ib_update_fast_reg_key(mr->mr, ib_inc_rkey(mr->mr->rkey));
 	reg_wr = &mr->wr;
 	reg_wr->wr.opcode = IB_WR_REG_MR;
 	mr->cqe.done = register_mr_done;
@@ -2998,6 +3039,10 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	reg_wr->access = writing ?
 			IB_ACCESS_REMOTE_WRITE | IB_ACCESS_LOCAL_WRITE :
 			IB_ACCESS_REMOTE_READ;
+
+	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
+	mr->need_invalidate = true;
+	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
 
 	/*
 	 * There is no need for waiting for complemtion on ib_post_send
@@ -3015,6 +3060,10 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 		mutex_unlock(&mr->mutex);
 		return mr;
 	}
+
+	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
+	mr->need_invalidate = false;
+	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
 
 	log_rdma_mr(ERR, "ib_post_send failed rc=%x reg_wr->key=%x\n",
 		rc, reg_wr->key);
@@ -3077,6 +3126,8 @@ static void local_inv_done(struct ib_cq *cq, struct ib_wc *wc)
 void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 {
 	struct smbdirect_socket *sc = mr->socket;
+	bool need_invalidate;
+	unsigned long flags;
 
 	mutex_lock(&mr->mutex);
 	if (mr->state == SMBDIRECT_MR_DISABLED)
@@ -3087,7 +3138,12 @@ void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 		goto put_kref;
 	}
 
-	if (mr->need_invalidate) {
+	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
+	need_invalidate = mr->need_invalidate;
+	mr->need_invalidate = false;
+	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
+
+	if (need_invalidate) {
 		struct ib_send_wr *wr = &mr->inv_wr;
 		int rc;
 
@@ -3108,7 +3164,6 @@ void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 			goto done;
 		}
 		wait_for_completion(&mr->invalidate_done);
-		mr->need_invalidate = false;
 	} else
 		/*
 		 * For remote invalidation, just set it to SMBDIRECT_MR_INVALIDATED
@@ -3153,6 +3208,63 @@ put_kref:
 	 */
 	if (!kref_put(&mr->kref, smbd_mr_free_locked))
 		mutex_unlock(&mr->mutex);
+}
+
+static void smbd_invalidate_rkey(struct smbdirect_socket *sc, u32 rkey)
+{
+	u32 base_tag = rkey & ~U8_MAX;
+	struct smbdirect_mr_io *mr;
+	unsigned long flags;
+
+	/*
+	 * This might be called from an interrupt context,
+	 * so we can't call mutex_lock(&mr->mutex); here.
+	 *
+	 * We run under the sc->mr_io.all.lock spin_lock
+	 */
+	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
+
+	mr = xa_load(&sc->mr_io.all.tags, base_tag);
+	if (!mr) {
+		log_rdma_mr(INFO,
+			"xa_load() for base_tag=0x%x rkey=0x%x failed\n",
+			base_tag, rkey);
+		goto done;
+	}
+
+	if (!mr->need_invalidate) {
+		log_rdma_mr(INFO,
+			"invalidate rkey=0x%x for base_tag=0x%x not registered\n",
+			rkey, base_tag);
+		goto done;
+	}
+
+	if (WARN_ON_ONCE(mr->base_tag != base_tag))
+		goto done; /* internal error */
+
+	if (WARN_ON_ONCE(!mr->mr))
+		goto done; /* internal error */
+
+	if (mr->mr->rkey != rkey) {
+		/*
+		 * Maybe a local invalidate was faster
+		 * than the remote invalidate
+		 */
+		log_rdma_mr(INFO,
+			"invalidate rkey=0x%x for base_tag=0x%x stale rkey=0x%x\n",
+			rkey, base_tag, mr->mr->rkey);
+		goto done;
+	}
+
+	/*
+	 * We can skip IB_WR_LOCAL_INV in
+	 * smbd_deregister_mr()
+	 */
+	mr->state = SMBDIRECT_MR_INVALIDATED;
+	mr->need_invalidate = false;
+
+done:
+	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
 }
 
 static bool smb_set_sge(struct smb_extract_to_rdma *rdma,
