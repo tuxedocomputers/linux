@@ -207,20 +207,32 @@ static void smbd_disconnect_rdma_work(struct work_struct *work)
 {
 	struct smbdirect_socket *sc =
 		container_of(work, struct smbdirect_socket, disconnect_work);
-
-	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+	unsigned long flags;
 
 	/*
-	 * make sure this and other work is not queued again
+	 * make sure this work is not queued again
+	 * but here we don't block and avoid
+	 * disable_work_sync()
+	 */
+	disable_work(&sc->disconnect_work);
+
+	/*
+	 * first_error is set under cleanup_lock, together with
+	 * disabling the other work items, see cleanup_lock: an
+	 * activation either happened before or sees first_error.
+	 *
+	 * make sure other work is not queued again
 	 * but here we don't block and avoid
 	 * disable[_delayed]_work_sync()
 	 */
-	disable_work(&sc->disconnect_work);
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (sc->first_error == 0)
+		sc->first_error = -ECONNABORTED;
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_work(&sc->mr_io.recovery_work);
 	disable_work(&sc->idle.immediate_work);
 	disable_delayed_work(&sc->idle.timer_work);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_NEGOTIATE_NEEDED:
@@ -264,18 +276,25 @@ static void smbd_disconnect_rdma_work(struct work_struct *work)
 
 static void smbd_disconnect_rdma_connection(struct smbdirect_socket *sc)
 {
-	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+	unsigned long flags;
 
 	/*
+	 * first_error is set under cleanup_lock, together with
+	 * disabling the work items, see cleanup_lock: an activation
+	 * either happened before or sees first_error.
+	 *
 	 * make sure other work (than disconnect_work) is
 	 * not queued again but here we don't block and avoid
 	 * disable[_delayed]_work_sync()
 	 */
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (sc->first_error == 0)
+		sc->first_error = -ECONNABORTED;
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_work(&sc->mr_io.recovery_work);
 	disable_work(&sc->idle.immediate_work);
 	disable_delayed_work(&sc->idle.timer_work);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_RESOLVE_ADDR_FAILED:
@@ -2193,6 +2212,7 @@ static struct smbd_connection *_smbd_get_connection(
 	__be32 ird_ord_hdr[2];
 	char wq_name[80];
 	struct workqueue_struct *workqueue;
+	unsigned long flags;
 
 	info = kzalloc_obj(struct smbd_connection);
 	if (!info)
@@ -2368,17 +2388,23 @@ static struct smbd_connection *_smbd_get_connection(
 		goto allocate_cache_failed;
 	}
 
-	INIT_WORK(&sc->idle.immediate_work, send_immediate_empty_message);
-	INIT_DELAYED_WORK(&sc->idle.timer_work, idle_connection_timer);
 	/*
 	 * start with the negotiate timeout and SMBDIRECT_KEEPALIVE_PENDING
 	 * so that the timer will cause a disconnect.
+	 *
+	 * Only if the teardown didn't start, see cleanup_lock.
 	 */
-	sc->idle.keepalive = SMBDIRECT_KEEPALIVE_PENDING;
-	mod_delayed_work(sc->workqueue, &sc->idle.timer_work,
-			 msecs_to_jiffies(sp->negotiate_timeout_msec));
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (!sc->first_error) {
+		INIT_WORK(&sc->idle.immediate_work, send_immediate_empty_message);
+		INIT_DELAYED_WORK(&sc->idle.timer_work, idle_connection_timer);
+		sc->idle.keepalive = SMBDIRECT_KEEPALIVE_PENDING;
+		mod_delayed_work(sc->workqueue, &sc->idle.timer_work,
+				 msecs_to_jiffies(sp->negotiate_timeout_msec));
 
-	INIT_WORK(&sc->recv_io.posted.refill_work, smbd_post_send_credits);
+		INIT_WORK(&sc->recv_io.posted.refill_work, smbd_post_send_credits);
+	}
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 
 	rc = smbd_negotiate(sc);
 	if (rc) {

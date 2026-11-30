@@ -99,6 +99,17 @@ struct smbdirect_socket {
 	int first_error;
 
 	/*
+	 * The cleanup sets first_error and disables the work items
+	 * under cleanup_lock and the work items are only activated with
+	 * INIT_[DELAYED_]WORK() under cleanup_lock while first_error is
+	 * still 0. INIT_[DELAYED_]WORK() resets the disable count,
+	 * so without the lock an activation could undo a disable of
+	 * a concurrent teardown. All other writers of first_error
+	 * also hold cleanup_lock.
+	 */
+	spinlock_t cleanup_lock;
+
+	/*
 	 * This points to the workqueue to
 	 * be used for this socket.
 	 * It can be per socket (on the client)
@@ -136,7 +147,6 @@ struct smbdirect_socket {
 	 * The state for connect/negotiation
 	 */
 	struct {
-		spinlock_t lock;
 		struct work_struct work;
 	} connect;
 
@@ -370,11 +380,11 @@ static __always_inline void smbdirect_socket_init(struct smbdirect_socket *sc)
 	memset(sc, 0, sizeof(*sc));
 
 	init_waitqueue_head(&sc->status_wait);
+	spin_lock_init(&sc->cleanup_lock);
 
 	INIT_WORK(&sc->disconnect_work, __smbdirect_socket_disabled_work);
 	disable_work_sync(&sc->disconnect_work);
 
-	spin_lock_init(&sc->connect.lock);
 	INIT_WORK(&sc->connect.work, __smbdirect_socket_disabled_work);
 	disable_work_sync(&sc->connect.work);
 

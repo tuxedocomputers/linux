@@ -246,20 +246,32 @@ static void smb_direct_disconnect_rdma_work(struct work_struct *work)
 {
 	struct smbdirect_socket *sc =
 		container_of(work, struct smbdirect_socket, disconnect_work);
-
-	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+	unsigned long flags;
 
 	/*
-	 * make sure this and other work is not queued again
+	 * make sure this work is not queued again
+	 * but here we don't block and avoid
+	 * disable_work_sync()
+	 */
+	disable_work(&sc->disconnect_work);
+
+	/*
+	 * first_error is set under cleanup_lock, together with
+	 * disabling the other work items, see cleanup_lock: an
+	 * activation either happened before or sees first_error.
+	 *
+	 * make sure other work is not queued again
 	 * but here we don't block and avoid
 	 * disable[_delayed]_work_sync()
 	 */
-	disable_work(&sc->disconnect_work);
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (sc->first_error == 0)
+		sc->first_error = -ECONNABORTED;
 	disable_work(&sc->connect.work);
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_delayed_work(&sc->idle.timer_work);
 	disable_work(&sc->idle.immediate_work);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_NEGOTIATE_NEEDED:
@@ -304,18 +316,25 @@ static void smb_direct_disconnect_rdma_work(struct work_struct *work)
 static void
 smb_direct_disconnect_rdma_connection(struct smbdirect_socket *sc)
 {
-	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+	unsigned long flags;
 
 	/*
+	 * first_error is set under cleanup_lock, together with
+	 * disabling the work items, see cleanup_lock: an activation
+	 * either happened before or sees first_error.
+	 *
 	 * make sure other work (than disconnect_work) is
 	 * not queued again but here we don't block and avoid
 	 * disable[_delayed]_work_sync()
 	 */
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (sc->first_error == 0)
+		sc->first_error = -ECONNABORTED;
 	disable_work(&sc->connect.work);
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_work(&sc->idle.immediate_work);
 	disable_delayed_work(&sc->idle.timer_work);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_RESOLVE_ADDR_FAILED:
@@ -822,13 +841,13 @@ static void smb_direct_negotiate_recv_done(struct ib_cq *cq, struct ib_wc *wc)
 	 * smb_direct_cm_handler() will do it, when
 	 * RDMA_CM_EVENT_ESTABLISHED arrived.
 	 */
-	spin_lock_irqsave(&sc->connect.lock, flags);
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
 	if (!sc->first_error) {
 		INIT_WORK(&sc->connect.work, smb_direct_negotiate_recv_work);
 		if (sc->status == SMBDIRECT_SOCKET_NEGOTIATE_NEEDED)
 			queue_work(sc->workqueue, &sc->connect.work);
 	}
-	spin_unlock_irqrestore(&sc->connect.lock, flags);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 }
 
 static void smb_direct_negotiate_recv_work(struct work_struct *work)
@@ -2105,10 +2124,10 @@ static int smb_direct_cm_handler(struct rdma_cm_id *cm_id,
 		if (SMBDIRECT_CHECK_STATUS_DISCONNECT(sc, SMBDIRECT_SOCKET_RDMA_CONNECT_RUNNING))
 			break;
 		sc->status = SMBDIRECT_SOCKET_NEGOTIATE_NEEDED;
-		spin_lock_irqsave(&sc->connect.lock, flags);
+		spin_lock_irqsave(&sc->cleanup_lock, flags);
 		if (!sc->first_error)
 			queue_work(sc->workqueue, &sc->connect.work);
-		spin_unlock_irqrestore(&sc->connect.lock, flags);
+		spin_unlock_irqrestore(&sc->cleanup_lock, flags);
 		wake_up(&sc->status_wait);
 		break;
 	}
@@ -2610,6 +2629,34 @@ err:
 	return ret;
 }
 
+/*
+ * INIT_WORK() on a work item that may be queued concurrently corrupts
+ * it, so the work items of the data transfer phase are activated
+ * before anything can queue them, and only if the teardown didn't
+ * start, see cleanup_lock.
+ */
+static void smb_direct_init_immediate_work(struct smbdirect_socket *sc)
+{
+	unsigned long flags;
+
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (!sc->first_error)
+		INIT_WORK(&sc->idle.immediate_work,
+			  smb_direct_send_immediate_work);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
+}
+
+static void smb_direct_init_refill_work(struct smbdirect_socket *sc)
+{
+	unsigned long flags;
+
+	spin_lock_irqsave(&sc->cleanup_lock, flags);
+	if (!sc->first_error)
+		INIT_WORK(&sc->recv_io.posted.refill_work,
+			  smb_direct_post_recv_credits);
+	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
+}
+
 static int smb_direct_prepare(struct ksmbd_transport *t)
 {
 	struct smb_direct_transport *st = SMBD_TRANS(t);
@@ -2708,11 +2755,11 @@ put:
 	 * The message that grants the credits to the client is
 	 * the negotiate response.
 	 */
-	INIT_WORK(&sc->recv_io.posted.refill_work, smb_direct_post_recv_credits);
+	smb_direct_init_refill_work(sc);
 	smb_direct_post_recv_credits(&sc->recv_io.posted.refill_work);
 	if (unlikely(sc->first_error))
 		return sc->first_error;
-	INIT_WORK(&sc->idle.immediate_work, smb_direct_send_immediate_work);
+	smb_direct_init_immediate_work(sc);
 
 respond:
 	ret = smb_direct_send_negotiate_response(sc, ret);
