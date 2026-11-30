@@ -228,12 +228,19 @@ static void smbd_disconnect_rdma_work(struct work_struct *work)
 	 */
 	spin_lock_irqsave(&sc->cleanup_lock, flags);
 	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+		WRITE_ONCE(sc->first_error, -ECONNABORTED);
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_work(&sc->mr_io.recovery_work);
 	disable_work(&sc->idle.immediate_work);
 	disable_delayed_work(&sc->idle.timer_work);
 	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
+
+	/*
+	 * Like in smbd_disconnect_rdma_connection(),
+	 * first_error needs to be seen before the status
+	 * changes below.
+	 */
+	smp_wmb();
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_NEGOTIATE_NEEDED:
@@ -290,12 +297,20 @@ static void smbd_disconnect_rdma_connection(struct smbdirect_socket *sc)
 	 */
 	spin_lock_irqsave(&sc->cleanup_lock, flags);
 	if (sc->first_error == 0)
-		sc->first_error = -ECONNABORTED;
+		WRITE_ONCE(sc->first_error, -ECONNABORTED);
 	disable_work(&sc->recv_io.posted.refill_work);
 	disable_work(&sc->mr_io.recovery_work);
 	disable_work(&sc->idle.immediate_work);
 	disable_delayed_work(&sc->idle.timer_work);
 	spin_unlock_irqrestore(&sc->cleanup_lock, flags);
+
+	/*
+	 * Callers of SMBDIRECT_CHECK_STATUS_{WARN,DISCONNECT}()
+	 * may run concurrently without our locks, they need
+	 * to see first_error before the status changes below,
+	 * see __SMBDIRECT_CHECK_STATUS_FAILED().
+	 */
+	smp_wmb();
 
 	switch (sc->status) {
 	case SMBDIRECT_SOCKET_RESOLVE_ADDR_FAILED:
