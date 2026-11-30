@@ -2648,6 +2648,7 @@ static void register_mr_done(struct ib_cq *cq, struct ib_wc *wc)
 		log_rdma_mr(ERR, "status=%d\n", wc->status);
 		smbd_disconnect_rdma_connection(sc);
 	}
+	atomic_dec_and_wake_up(&mr->reg_pending);
 }
 
 /*
@@ -2780,6 +2781,16 @@ static void destroy_mr_list(struct smbdirect_socket *sc)
 		smbd_mr_disable_locked(mr);
 		list_del(&mr->list);
 		mr->socket = NULL;
+		/*
+		 * Wake a smbd_deregister_mr()
+		 * waiting for reg_pending, the mr is disabled now.
+		 * wake_up_var() checks the waitqueue without a lock,
+		 * so the store of SMBDIRECT_MR_DISABLED needs to be
+		 * visible before, otherwise the waiter may miss it
+		 * and the wake up.
+		 */
+		smp_mb();
+		wake_up_var(&mr->reg_pending);
 
 		/*
 		 * No kref_put_mutex() as it's already locked.
@@ -2832,6 +2843,7 @@ static int allocate_mr_list(struct smbdirect_socket *sc)
 
 		kref_init(&mr->kref);
 		mutex_init(&mr->mutex);
+		atomic_set(&mr->reg_pending, 0);
 
 		mr->mr = ib_alloc_mr(sc->ib.pd,
 				     sc->mr_io.type,
@@ -3050,6 +3062,7 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	mr->need_invalidate = true;
 	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
 
+	atomic_inc(&mr->reg_pending);
 	/*
 	 * There is no need for waiting for complemtion on ib_post_send
 	 * on IB_WR_REG_MR. Hardware enforces a barrier and order of execution
@@ -3070,6 +3083,7 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	spin_lock_irqsave(&sc->mr_io.all.lock, flags);
 	mr->need_invalidate = false;
 	spin_unlock_irqrestore(&sc->mr_io.all.lock, flags);
+	atomic_dec_and_wake_up(&mr->reg_pending);
 
 	log_rdma_mr(ERR, "ib_post_send failed rc=%x reg_wr->key=%x\n",
 		rc, reg_wr->key);
@@ -3131,15 +3145,49 @@ static void local_inv_done(struct ib_cq *cq, struct ib_wc *wc)
  */
 void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 {
-	struct smbdirect_socket *sc = mr->socket;
+	struct smbdirect_socket *sc;
 	bool need_invalidate;
 	unsigned long flags;
 
+lock_again:
 	mutex_lock(&mr->mutex);
 	if (mr->state == SMBDIRECT_MR_DISABLED)
 		goto put_kref;
 
+	/*
+	 * Only valid while the mr is not disabled,
+	 * destroy_mr_list()
+	 * clears it under mr->mutex.
+	 */
+	sc = mr->socket;
+
 	if (sc->status != SMBDIRECT_SOCKET_CONNECTED) {
+		/*
+		 * The QP is only drained by smbd_destroy(),
+		 * so our IB_WR_REG_MR may still be pending and the
+		 * device may still use mr->mr and the mapped pages.
+		 * Wait for its completion before
+		 * smbd_mr_disable_locked()
+		 * deregisters mr->mr and unmaps the pages.
+		 * reg_pending also counts the IB_WR_REG_MR of an
+		 * earlier registration of this mr, whose completion
+		 * may not be polled yet, if the peer invalidated it.
+		 *
+		 * We still hold the reference to mr
+		 * so we can unlock while waiting,
+		 * smbd_destroy() drains the QP,
+		 * which completes it.
+		 * destroy_mr_list() also
+		 * wakes us after it disabled the mr, so we
+		 * don't depend on the completions alone.
+		 */
+		if (atomic_read(&mr->reg_pending)) {
+			mutex_unlock(&mr->mutex);
+			wait_var_event(&mr->reg_pending,
+				       !atomic_read(&mr->reg_pending) ||
+				       READ_ONCE(mr->state) == SMBDIRECT_MR_DISABLED);
+			goto lock_again;
+		}
 		smbd_mr_disable_locked(mr);
 		goto put_kref;
 	}
@@ -3165,11 +3213,42 @@ void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 		rc = ib_post_send(sc->ib.qp, wr, NULL);
 		if (rc) {
 			log_rdma_mr(ERR, "ib_post_send failed rc=%x\n", rc);
-			smbd_mr_disable_locked(mr);
+			/*
+			 * This changes the status, so we disable
+			 * the mr above once our IB_WR_REG_MR
+			 * completed.
+			 */
 			smbd_disconnect_rdma_connection(sc);
-			goto done;
+			if (atomic_dec_and_test(&sc->mr_io.used.count))
+				wake_up(&sc->mr_io.cleanup.wait_queue);
+			mutex_unlock(&mr->mutex);
+			goto lock_again;
 		}
+
+		/*
+		 * We still hold the reference to mr
+		 * so we can unlock while waiting.
+		 */
+		mutex_unlock(&mr->mutex);
 		wait_for_completion(&mr->invalidate_done);
+		mutex_lock(&mr->mutex);
+		/*
+		 * destroy_mr_list() may have disabled the mr
+		 * meanwhile, don't look at sc then.
+		 */
+		if (mr->state == SMBDIRECT_MR_DISABLED)
+			goto put_kref;
+		/*
+		 * If the connection went away while we waited,
+		 * disable the mr above, as upstream does via
+		 * lock_again. Otherwise keep the state set by
+		 * local_inv_done(), an SMBDIRECT_MR_ERROR mr
+		 * goes to smbd_mr_recovery_work() below.
+		 */
+		if (sc->status != SMBDIRECT_SOCKET_CONNECTED) {
+			mutex_unlock(&mr->mutex);
+			goto lock_again;
+		}
 	} else
 		/*
 		 * For remote invalidation, just set it to SMBDIRECT_MR_INVALIDATED
@@ -3193,7 +3272,6 @@ void smbd_deregister_mr(struct smbdirect_mr_io *mr)
 		 */
 		queue_work(sc->workqueue, &sc->mr_io.recovery_work);
 
-done:
 	if (atomic_dec_and_test(&sc->mr_io.used.count))
 		wake_up(&sc->mr_io.cleanup.wait_queue);
 

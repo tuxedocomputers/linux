@@ -567,6 +567,11 @@ struct smbdirect_mr_io {
 	};
 
 	bool need_invalidate;
+	/*
+	 * The number of posted IB_WR_REG_MR that are not yet
+	 * completed, see smbd_deregister_mr().
+	 */
+	atomic_t reg_pending;
 	struct completion invalidate_done;
 };
 
