@@ -21,7 +21,7 @@
 
 #include "wmi-event.h"
 
-#define DRIVER_NAME		"uniwill-wmi"
+#define DRIVER_NAME		"uniwill-event"
 #define UNIWILL_EVENT_GUID	"ABBC0F72-8EA1-11D1-00A0-C90629100000"
 
 static BLOCKING_NOTIFIER_HEAD(uniwill_wmi_chain_head);
