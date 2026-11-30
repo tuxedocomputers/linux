@@ -46,6 +46,7 @@ static int smbd_post_recv(
 
 static int smbd_post_send_empty(struct smbdirect_socket *sc);
 
+static void wait_mr_io_posts(struct smbdirect_socket *sc);
 static void destroy_mr_list(struct smbdirect_socket *sc);
 static int allocate_mr_list(struct smbdirect_socket *sc);
 static void smbd_invalidate_rkey(struct smbdirect_socket *sc, u32 rkey);
@@ -2033,6 +2034,14 @@ void smbd_destroy(struct TCP_Server_Info *server)
 	log_rdma_event(INFO, "cancelling recv_io.posted.refill_work\n");
 	disable_work_sync(&sc->recv_io.posted.refill_work);
 
+	/*
+	 * An IB_WR_REG_MR or IB_WR_LOCAL_INV posted after a status check
+	 * that still saw SMBDIRECT_SOCKET_CONNECTED needs to be posted
+	 * before the drain below, so that its completion runs while the
+	 * mr is still attached to the socket.
+	 */
+	wait_mr_io_posts(sc);
+
 	log_rdma_event(INFO, "destroying qp\n");
 	ib_drain_qp(sc->ib.qp);
 	rdma_destroy_qp(sc->rdma.cm_id);
@@ -2872,6 +2881,32 @@ static void smbd_mr_free_locked(struct kref *kref)
 	kfree(mr);
 }
 
+/*
+ * smbd_register_mr() and
+ * smbd_deregister_mr() check the status under
+ * mr->mutex before they post IB_WR_REG_MR or IB_WR_LOCAL_INV.
+ * smbd_destroy() calls this once the status is no longer
+ * CONNECTED and before ib_drain_qp(), so every work request posted
+ * after a check that still saw CONNECTED is posted before the drain
+ * and its completion runs while the mr is still attached to the
+ * socket. Later callers see the new status and don't post anything.
+ *
+ * The list is only changed by allocate_mr_list(),
+ * from _smbd_get_connection() before smbd_destroy() can run (on its
+ * failure the list is already emptied by destroy_mr_list()), and by
+ * destroy_mr_list() after us, so we can walk it without
+ * sc->mr_io.all.lock and sleep on the mutexes.
+ */
+static void wait_mr_io_posts(struct smbdirect_socket *sc)
+{
+	struct smbdirect_mr_io *mr;
+
+	list_for_each_entry(mr, &sc->mr_io.all.list, list) {
+		mutex_lock(&mr->mutex);
+		mutex_unlock(&mr->mutex);
+	}
+}
+
 static void destroy_mr_list(struct smbdirect_socket *sc)
 {
 	struct smbdirect_mr_io *mr, *tmp;
@@ -3141,6 +3176,8 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	 * While we hold mr->mutex and the status is still CONNECTED,
 	 * destroy_mr_list() blocks on this mutex, so the mr can't be
 	 * disabled under the ib_map_mr_sg() and ib_post_send() below.
+	 * smbd_destroy() also waits for this mutex before it drains
+	 * the QP, see wait_mr_io_posts().
 	 *
 	 * If the teardown already disabled this mr, it also detached it
 	 * from the socket and dropped its reference, so we only drop
