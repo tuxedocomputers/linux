@@ -3026,6 +3026,29 @@ struct smbdirect_mr_io *smbd_register_mr(struct smbd_connection *info,
 	mr->sgt.nents = 0;
 	mr->sgt.orig_nents = 0;
 
+	/*
+	 * get_mr() returned this mr while the
+	 * connection was still connected, but smbd_destroy()
+	 * may have started tearing it down since then. Re-check under
+	 * mr->mutex before touching mr->mr and sc->ib.qp below.
+	 *
+	 * While we hold mr->mutex and the status is still CONNECTED,
+	 * destroy_mr_list() blocks on this mutex, so the mr can't be
+	 * disabled under the ib_map_mr_sg() and ib_post_send() below.
+	 *
+	 * If the teardown already disabled this mr, it also detached it
+	 * from the socket and dropped its reference, so we only drop
+	 * ours, without changing mr->state or touching sc. Otherwise the
+	 * status is no longer CONNECTED once the teardown started, so
+	 * bail out.
+	 */
+	if (mr->state == SMBDIRECT_MR_DISABLED)
+		goto put_kref;
+	if (sc->status != SMBDIRECT_SOCKET_CONNECTED) {
+		rc = -ECONNABORTED;
+		goto dma_map_error;
+	}
+
 	log_rdma_mr(INFO, "num_pages=0x%x count=0x%zx depth=%u\n",
 		    num_pages, iov_iter_count(iter), sp->max_frmr_depth);
 	rc = smbd_iter_to_mr(iter, &mr->sgt, sp->max_frmr_depth);
@@ -3136,6 +3159,7 @@ dma_map_error:
 
 	smbd_disconnect_rdma_connection(sc);
 
+put_kref:
 	/*
 	 * get_mr() gave us a reference
 	 * via kref_get(&mr->kref), we need to remove it again
