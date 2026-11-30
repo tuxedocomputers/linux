@@ -610,6 +610,16 @@ static void send_done(struct ib_cq *cq, struct ib_wc *wc)
 	lcredits += 1;
 
 	if (wc->status != IB_WC_SUCCESS || wc->opcode != IB_WC_SEND) {
+		/*
+		 * The signaled send_io was counted in
+		 * send_io.pending.count by smbd_ib_post_send(),
+		 * so drop it also on failure, otherwise
+		 * smbd_send() waits forever.
+		 * The unsignaled siblings arriving via
+		 * skip_free were not counted.
+		 */
+		if (atomic_dec_and_test(&sc->send_io.pending.count))
+			wake_up(&sc->send_io.pending.zero_wait_queue);
 skip_free:
 		if (wc->status != IB_WC_WR_FLUSH_ERR)
 			log_rdma_send(ERR, "wc->status=%s wc->opcode=%d\n",
@@ -1222,6 +1232,8 @@ static int smbd_ib_post_send(struct smbdirect_socket *sc,
 	if (ret) {
 		pr_err("failed to post send: %d\n", ret);
 		smbd_disconnect_rdma_connection(sc);
+		if (atomic_dec_and_test(&sc->send_io.pending.count))
+			wake_up(&sc->send_io.pending.zero_wait_queue);
 		ret = -EAGAIN;
 	}
 	return ret;
@@ -1264,6 +1276,7 @@ static int smbd_post_send(struct smbdirect_socket *sc,
 		}
 		list_add_tail(&request->sibling_list, &batch->msg_list);
 		batch->wr_cnt++;
+		batch->msg_cnt++;
 		return 0;
 	}
 
@@ -1281,6 +1294,7 @@ static void smbd_send_batch_init(struct smbdirect_send_batch *batch,
 	batch->need_invalidate_rkey = need_invalidate_rkey;
 	batch->remote_key = remote_key;
 	batch->credit = 0;
+	batch->msg_cnt = 0;
 }
 
 static int smbd_send_batch_flush(struct smbdirect_socket *sc,
@@ -1341,6 +1355,56 @@ release_credit:
 	}
 
 	return ret;
+}
+
+/*
+ * Abort the PDU of a batch after an error, instead of flushing it with
+ * is_last=true.
+ *
+ * All fragments of a PDU use the same batch. If some of them were
+ * already added to the batch, possibly posted by a flush with
+ * is_last=false, the peer can no longer get a complete PDU, its
+ * remaining_data_length would just continue with the next PDU. So the
+ * messages not posted yet are freed and the connection is torn down.
+ *
+ * If nothing of the PDU was built yet, e.g. the wait for the first
+ * credit failed, only the batch credit is given back.
+ */
+static void smbd_send_batch_abort(struct smbdirect_socket *sc,
+				  struct smbdirect_send_batch *batch)
+{
+	struct smbdirect_send_io *msg, *next;
+	u32 freed = 0;
+
+	list_for_each_entry_safe(msg, next, &batch->msg_list, sibling_list) {
+		list_del_init(&msg->sibling_list);
+		smbd_free_send_io(msg);
+		freed++;
+	}
+	batch->wr_cnt = 0;
+
+	/*
+	 * Each message took a local and a send credit,
+	 * see smbd_post_send_iter().
+	 */
+	if (freed) {
+		atomic_add(freed, &sc->send_io.credits.count);
+		wake_up(&sc->send_io.credits.wait_queue);
+		atomic_add(freed, &sc->send_io.lcredits.count);
+		wake_up(&sc->send_io.lcredits.wait_queue);
+	}
+
+	if (batch->credit) {
+		atomic_add(batch->credit, &sc->send_io.bcredits.count);
+		batch->credit = 0;
+		wake_up(&sc->send_io.bcredits.wait_queue);
+	}
+
+	if (batch->msg_cnt) {
+		log_write(ERR, "aborting a partial PDU after %u message(s)\n",
+			  batch->msg_cnt);
+		smbd_disconnect_rdma_connection(sc);
+	}
 }
 
 static int wait_for_credits(struct smbdirect_socket *sc,
@@ -2625,9 +2689,19 @@ int smbd_send(struct TCP_Server_Info *server,
 
 	} while (++rqst_idx < num_rqst);
 
-	rc = smbd_send_batch_flush(sc, &batch, true);
-	if (unlikely(!rc && error))
+	if (unlikely(error)) {
+		/*
+		 * Don't post a partial PDU, if some of it was
+		 * already built, this tears down the connection.
+		 * Fragments may have been posted already, so we
+		 * still wait for them below, they may use the
+		 * pages of the request.
+		 */
+		smbd_send_batch_abort(sc, &batch);
 		rc = error;
+	} else {
+		rc = smbd_send_batch_flush(sc, &batch, true);
+	}
 
 	/*
 	 * As an optimization, we don't wait for individual I/O to finish
@@ -2636,9 +2710,15 @@ int smbd_send(struct TCP_Server_Info *server,
 	 * that means all the I/Os have been out and we are good to return
 	 */
 
+	/*
+	 * Also wait if the connection is broken: the device may still
+	 * read the pages of the caller for posted messages, e.g. earlier
+	 * fragments of a PDU that smbd_send_batch_abort() gave up.
+	 * Once the teardown moved the QP to the error state,
+	 * they complete with IB_WC_WR_FLUSH_ERR.
+	 */
 	wait_event(sc->send_io.pending.zero_wait_queue,
-		atomic_read(&sc->send_io.pending.count) == 0 ||
-		sc->status != SMBDIRECT_SOCKET_CONNECTED);
+		atomic_read(&sc->send_io.pending.count) == 0);
 
 	if (sc->status != SMBDIRECT_SOCKET_CONNECTED && rc == 0)
 		rc = -EAGAIN;
