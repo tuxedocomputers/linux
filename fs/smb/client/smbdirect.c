@@ -1585,9 +1585,15 @@ err_wait_credit:
 	wake_up(&sc->send_io.lcredits.wait_queue);
 
 err_wait_lcredit:
-	atomic_add(batch->credit, &sc->send_io.bcredits.count);
-	batch->credit = 0;
-	wake_up(&sc->send_io.bcredits.wait_queue);
+	/*
+	 * The batch credit of a batch of the caller is given back by
+	 * smbd_send_batch_flush().
+	 */
+	if (batch == &_batch && batch->credit) {
+		atomic_add(batch->credit, &sc->send_io.bcredits.count);
+		batch->credit = 0;
+		wake_up(&sc->send_io.bcredits.wait_queue);
+	}
 
 err_wait_bcredit:
 	return rc;

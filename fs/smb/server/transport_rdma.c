@@ -1614,11 +1614,20 @@ err:
 flush_failed:
 header_failed:
 	atomic_inc(&sc->send_io.credits.count);
+	wake_up(&sc->send_io.credits.wait_queue);
 credit_failed:
 	atomic_inc(&sc->send_io.lcredits.count);
+	wake_up(&sc->send_io.lcredits.wait_queue);
 lcredit_failed:
-	atomic_add(send_ctx->credit, &sc->send_io.bcredits.count);
-	send_ctx->credit = 0;
+	/*
+	 * The batch credit of a batch of the caller is given back by
+	 * smb_direct_flush_send_list().
+	 */
+	if (send_ctx == &_send_ctx && send_ctx->credit) {
+		atomic_add(send_ctx->credit, &sc->send_io.bcredits.count);
+		send_ctx->credit = 0;
+		wake_up(&sc->send_io.bcredits.wait_queue);
+	}
 bcredit_failed:
 	return ret;
 }
