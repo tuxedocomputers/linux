@@ -1,4 +1,4 @@
-linux-tuxedo-7.0-24.04 (7.0.0-114045.45~24.04.1tux1) noble; urgency=medium
+linux-tuxedo-7.0-24.04 (7.0.0-114045.45~24.04.2tux1) noble; urgency=medium
 
   [ Werner Sembach ]
   * TUXEDO: Add automatic update scripts
@@ -40,15 +40,11 @@ linux-tuxedo-7.0-24.04 (7.0.0-114045.45~24.04.1tux1) noble; urgency=medium
   * TUXEDO: Fix update script for abstracted debian dir changes
   * TUXEDO: Fix file breaking build
 
- -- Tuxedo BOT <tux@tuxedocomputers.com>  Fri, 27 Nov 2026 20:32:54 +0000
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Tue, 01 Dec 2026 21:08:23 +0000
 
-linux-hwe-7.0 (7.0.0-45.45~24.04.1) noble; urgency=medium
+linux-hwe-7.0 (7.0.0-45.45~24.04.2) noble; urgency=medium
 
-  * noble/linux-hwe-7.0: 7.0.0-45.45~24.04.1 -proposed tracker (LP: #2175211)
-
-  * Packaging resync (LP: #1786013)
-    - [Packaging] debian.hwe-7.0/dkms-versions -- update from kernel-versions
-      (main/2026.11.23)
+  * noble/linux-hwe-7.0: 7.0.0-45.45~24.04.2 -proposed tracker (LP: #2175211)
 
   [ Ubuntu: 7.0.0-45.45 ]
 
@@ -2436,7 +2432,7 @@ linux-hwe-7.0 (7.0.0-45.45~24.04.1) noble; urgency=medium
     CVE-2026-99270
     - tcp: Fix potential UAF in reqsk_timer_handler().
 
- -- Thibault Ferrante <thibault.ferrante@canonical.com>  Fri, 27 Nov 2026 01:14:31 +0100
+ -- Roxana Nicolescu <roxana.nicolescu@canonical.com>  Mon, 30 Nov 2026 20:49:10 +0100
 
 linux-hwe-7.0 (7.0.0-44.44~24.04.1) noble; urgency=medium
 
