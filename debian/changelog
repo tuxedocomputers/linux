@@ -1,3 +1,13 @@
+linux-tuxedo (7.3.7-1+tux1) tuxedo; urgency=medium
+
+  [ Werner Sembach ]
+  * TUXEDO: Add TUXEDO featureset
+  * TUXEDO: Add TUXEDO config
+  * TUXEDO: Add TUXEDO patchset
+  * TUXEDO: Update TUXEDO patchset
+
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Fri, 04 Dec 2026 07:06:08 +0000
+
 linux (7.3.7-1) unstable; urgency=medium
 
   * New upstream stable update:
