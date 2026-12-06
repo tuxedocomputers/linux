@@ -1,4 +1,4 @@
-linux (7.3.8-1) UNRELEASED; urgency=medium
+linux (7.3.8-1) unstable; urgency=medium
 
   * New upstream stable update:
     https://www.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8
@@ -772,7 +772,7 @@ linux (7.3.8-1) UNRELEASED; urgency=medium
     - drm/gud: fix potential divide error due to optimisation
     - mm/shmem: don't drop a folio whose swap write failed
 
- -- Salvatore Bonaccorso <carnil@debian.org>  Sun, 06 Dec 2026 06:27:14 +0100
+ -- Salvatore Bonaccorso <carnil@debian.org>  Sun, 06 Dec 2026 21:09:35 +0100
 
 linux (7.3.7-1) unstable; urgency=medium
 
