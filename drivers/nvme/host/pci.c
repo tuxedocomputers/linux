@@ -3914,6 +3914,27 @@ static unsigned long check_vendor_combination_bug(struct pci_dev *pdev)
 		 * (Note for testing: Samsung 990 Evo Plus has same PCI ID)
 		 */
 		return NVME_QUIRK_FORCE_NO_SIMPLE_SUSPEND;
+	} else if (((pdev->vendor == 0x144d && (pdev->device == 0xa808 ||
+		     pdev->device == 0xa809 ||  pdev->device == 0xa80c ||
+		     pdev->device == 0xa80d)) ||
+		    (pdev->vendor == 0x15b7 && (pdev->device == 0x5063 ||
+		     pdev->device == 0x5045)) ||
+		    (pdev->vendor == 0xc0a9 && pdev->device == 0x5427)) &&
+		    (dmi_match(DMI_BOARD_NAME, "GXxMRXx") ||
+		     dmi_match(DMI_BOARD_NAME, "XxAR4NAx"))) {
+		/*
+		 * TUXEDO IBP 14/15 Gen9 and IBP 14/15 Gen10 Intel:
+		 * Exclude some NVMes from NVME_QUIRK_SIMPLE_SUSPEND because
+		 * of high power consumption in s2idle.
+		 * - Samsung 970 EVO Plus [144d:a808]
+		 * - Samsung 980 [144d:a809]
+		 * - Samsung 990 EVO [144d:a80d]
+		 * - Samsung 990 Pro [144d:a80c]
+		 * - WD_Black SN7100 [15b7:5045]
+		 * - WD_Blue SN5100 [15b7:5063]
+		 * - Crucial P310 [c0a9:5427]
+		 */
+		return NVME_QUIRK_FORCE_NO_SIMPLE_SUSPEND;
 	}
 
 	/*
