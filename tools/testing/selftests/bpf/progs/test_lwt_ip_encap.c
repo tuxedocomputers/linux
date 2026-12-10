@@ -10,7 +10,7 @@ struct grehdr {
 	__be16 protocol;
 };
 
-struct vxlanhdr {
+struct vxlanhdr___local {
 	__be32 vx_flags;
 	__be32 vx_vni;
 };
@@ -107,7 +107,7 @@ int bpf_lwt_encap_vxlan(struct __sk_buff *skb)
 	struct encap_hdr {
 		struct iphdr    iph;
 		struct udphdr   udph;
-		struct vxlanhdr vxh;
+		struct vxlanhdr___local vxh;
 		struct ethhdr   eth;
 	} __attribute__((__packed__)) hdr;
 	int err;
@@ -154,7 +154,7 @@ int bpf_lwt_encap_vxlan6(struct __sk_buff *skb)
 	struct encap_hdr {
 		struct ipv6hdr  ip6hdr;
 		struct udphdr   udph;
-		struct vxlanhdr vxh;
+		struct vxlanhdr___local vxh;
 		struct ethhdr   eth;
 	} __attribute__((__packed__)) hdr;
 	int err;
