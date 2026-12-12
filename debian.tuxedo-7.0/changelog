@@ -1,4 +1,4 @@
-linux-tuxedo-7.0-26.04 (7.0.0-114048.48tux1) resolute; urgency=medium
+linux-tuxedo-7.0-26.04 (7.0.0-114051.51tux1) resolute; urgency=medium
 
   [ Werner Sembach ]
   * TUXEDO: Add automatic update scripts
@@ -8,7 +8,6 @@ linux-tuxedo-7.0-26.04 (7.0.0-114048.48tux1) resolute; urgency=medium
   * TUXEDO: Update automatic update scripts
   * TUXEDO: Remove stray newline from update script
   * TUXEDO: Fix CI selecting wrong runner
-  * drm/i915/display: Add quirk to force backlight type on some TUXEDO devices
   * TUXEDO: Fix update script
 
   [ Aaron Erhardt ]
@@ -39,25 +38,609 @@ linux-tuxedo-7.0-26.04 (7.0.0-114048.48tux1) resolute; urgency=medium
   [ Christoffer Sandberg ]
   * drm/i915/rc6: Disable RC6 for TUXEDO InfinityBook Pro Gen8 Intel
 
- -- Tuxedo BOT <tux@tuxedocomputers.com>  Wed, 09 Dec 2026 17:21:43 +0000
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Sat, 12 Dec 2026 01:25:52 +0000
 
-linux (7.0.0-48.48) resolute; urgency=medium
+linux (7.0.0-51.51) resolute; urgency=medium
 
-  * Multiple security related fixes (LP: #2178418)
-    - SAUCE: x86/fpu: Clear XSTATE_BV[i] in guest XSAVE state if guest FPU
-      isn't in-use
-    - SAUCE: x86/fpu: Ensure guest FPU is resident in hardware when updating
-      actual XFD MSR
-    - SAUCE: KVM: arm64: vgic-its: Add preemption and signal checks in
-      scan_its_table()
-    - SAUCE: KVM: arm64: vgic: Migrate AP list in single pass without retry
-      loop
-    - SAUCE: KVM: arm64: vgic-its: Bound PINTID during ITE table restore
-    - SAUCE: KVM: x86/mmu: Flush TLBs if child SPTE is zapped when splitting a
-      huge SPTE
-    - mm/filemap: stop fault-around when the walk steps back
+  * resolute/linux: 7.0.0-51.51 -proposed tracker (LP: #2183267)
 
- -- Stefan Bader <stefan.bader@canonical.com>  Wed, 02 Dec 2026 04:32:14 -0500
+  * CVE-2026-139281
+    - netfilter: nf_conntrack: avoid truncating IPv6 nexthdr offset
+
+  * resolute/linux: kernel fails to build with CONFIG_CORESIGHT_SOURCE_ETM4X=m
+    Edit (LP: #2175425)
+    - SAUCE: Revert "coresight: etm4x: Set active path on target CPU"
+
+  * Resolute update: upstream stable patchset 2026-11-23 (LP: #2175545)
+    - cxl/features: Ensure that count is set before access to ent[]
+      __counted_by()
+    - Bluetooth: L2CAP: Reject signalling responses in invalid states
+    - Bluetooth: L2CAP: Only accept connection responses to outstanding
+      requests
+    - Bluetooth: L2CAP: Ignore connection responses with wrong ident
+    - mm: remove '!root_reclaim' checking in should_abort_scan()
+    - xfs: break out xattr entry checks into separate functions
+    - xfs: check for buffer overruns when examining local/remote xattr entries
+    - xfs: refactor directory data block walking loops in scrub
+    - xfs: improve dirent bounds checking in scrub and repair
+    - NFSD: Replace nfsd_write()'s "stable" argument with "iocb_flags"
+    - NFSD: Move version-specific ACCESS maps into per-version code
+    - NFSD: map fh_verify() status codes for NFS_ACLv2 replies
+    - NFSD: report listener creation failures through extack
+    - SUNRPC: report local rpcbind calls that get no answer
+    - NFSD: stop registering with rpcbind after a failure in listener_set
+    - NFSD: Count the delegations held by each client
+    - NFSD: Send a meaningful CB_RECALL_ANY keep count
+    - NFSD: Move the cld upcall message out of the caller's stack frame
+    - NFSD: Complete a cld upcall when the daemon closes the pipe
+    - NFSD: Complete a cld upcall when copying its reply fails
+    - ksmbd: look up stream size by exact xattr name
+    - wifi: brcmfmac: cfg80211: Report port_authorized for 4-way HS offload
+    - io_uring/cancel: drop sqd->lock while SQPOLL waits
+    - io_uring/sqpoll: don't attach to a thread that is canceling
+    - io_uring/sqpoll: don't set IO_SQ_THREAD_SHOULD_STOP on thread exit
+    - io_uring/sqpoll: do the return-to-userspace work in the SQPOLL thread
+    - io_uring/cancel: count all requests that a CANCEL_ALL cancels
+    - io_uring/poll: cancel all matching requests in one pass
+    - io_uring/poll: don't poll a writer for a read side hangup
+    - io_uring/poll: don't poll a writer for urgent data
+    - io_uring/rsrc: hold uring_lock across index-alloc put_user
+    - mm/damon/core: remove unreachable damos charge_{target,addr}_from
+    - wifi: rtw88: TX report with long timeout for non-PCIE devices
+    - ACPI: CPPC: Validate FFH register fields before hardware access
+    - ACPI: CPPC: Accept requests to retain immutable autonomous selection
+    - xfs: reinitialize dquot block if non-first dquot can't load
+    - xfs: forcibly reset quota timers when upgrading to bigtime during repair
+    - nfsd: shorten extack string returned with dodgy listener
+    - hwmon: (nct6775) Add ASUS X870/W480 to WMI monitoring list
+    - media: uvcvideo: Add autosuspend quirk for AVerMedia Live Gamer HD 2
+    - media: uvcvideo: Force UVC version for Avermedia GC515
+    - mkiss: size the frame buffers for worst-case KISS escaping
+    - mkiss: don't use a tty write error as a byte count
+    - bpqether: leave the Ethernet device's queue and counters alone
+    - bpqether: fix truncated /proc/net/bpqether on partial reads
+    - rose: arm the neighbour timers with mod_timer()
+    - netrom: ignore a BPQ transport timeout below the sysctl minimum
+    - rose: don't give the same LCI to two calls placed at the same time
+    - ax25: don't create a second connection for a link on an incoming SABM
+    - ax25: free a closed socket when its device goes down
+    - mkiss: restart the transmit queue when the interface is opened
+    - 6pack: restart the transmit queue when the interface is opened
+    - ax25: don't build a frame header from an uninitialised digipeater list
+    - ax25: don't take a reference on a gone device in ax25_accept()
+    - ax25: don't copy an uninitialised address to recvmsg()'s caller
+    - ax25: free the old digipeater path of a listed socket under
+      ax25_list_lock
+    - ax25: put an incoming connection on the listener's queue once it is set
+      up
+    - ax25: don't test the socket flags of a connection that has no socket
+    - ax25: free the copy of an IP packet that ax25_send_frame() turned down
+    - ax25: don't leave half a message on a connection when fragmenting fails
+    - ax25: make 16 the smallest maximum_packet_length of a port
+    - ax25: keep the window below 8 when a socket goes back to modulo 8
+    - ax25: let a socket connect again after a failed or ended connection
+    - ax25: don't let connect() find its own socket when calling the same
+      station
+    - netrom: don't convert the maximum number of tries to jiffies
+    - netrom: don't leak frames in nr_route_frame()
+    - netrom: use the more flag of each frame taken from the resequencing
+      queue
+    - netrom: give a frame back intact when it cannot be delivered
+    - netrom: don't give the same circuit ID to two sockets
+    - netrom: return the peer node in the address given by recvmsg()
+    - netrom: keep the selected route when a route of a node is removed
+    - netrom: drop a frame received with a TTL of 0
+    - netrom: check the window size given by the peer
+    - netrom: don't send part of a message that cannot be fragmented whole
+    - netrom: disconnect sockets under their lock when a device goes down
+    - netrom: only update the BPQ extension flag on circuit set-up frames
+    - rose: hold the listener while a Call Request is queued on it
+    - rose: hold the socket a received frame is delivered to
+    - rose: report a timed out call to connect()
+    - rose: drop the neighbour reference once when a cleared socket is closed
+    - rose: swap the AX.25 connection of a neighbour under a lock
+    - rose: give the sysctl timer limits in milliseconds
+    - mm/damon/sysfs-schemes: read sysfs_filter->sz_range only once
+    - media: microchip-isc: fix WB offset and gain register field masking
+    - PCI/AER: Fix memory leak in aer_recover_work_func() when pci_dev is
+      missing
+    - net/9p/usbg: fix prefix matching in device lookup
+    - xfrm: retry inexact policy lookup after node reinsertion
+    - net/9p/usbg: clear stale request context after abort
+    - 9p/trans_virtio: reject mount tags longer than NAME_MAX at probe
+    - 9p/xen: fix refcount leak in p9_xen_response() on wrong tag
+    - 9p: fix caches_show() out-of-bounds write
+    - net/9p/usbg: Fix use-after-free in disable_usb9pfs()
+    - net/9p/usbg: also disable endpoints on p9_usbg_close
+    - net/9p/usbg: set client to Disconnected on usb9pfs_disable
+    - net/9p/usbg: always reset completion when disconnecting
+    - net/9p/usbg: call disable_usb9pfs() from usb9pfs_disable()
+    - net/9p/usbg: fix out_req buffer leak in disable_usb9pfs
+    - net/9p/usbg: remove bogus context initialization in alloc_requests
+    - net/9p/usbg: clear stale client pointer on close
+    - xfrm: interface: validate the IP header on xmit
+    - xfrm: espintcp: reorder operations within espintcp_init_sk
+    - drm/panic: Fix kmsg screen hang on a long log line
+    - drm/drm_crtc: ensure dma_fence_ops remain valid during device unbind
+    - wifi: mac80211: reload TDLS header pointer after skb_linearize()
+    - wifi: brcmfmac: map msgbuf RX packet IDs bidirectional
+    - wifi: rsi: Skip TX aggregation setup for non-QoS frames
+    - wifi: cfg80211: fix out-of-bounds read in valid_rule()
+    - drm/vc4: Publish the output fence outside of job_lock
+    - drm/vc4: Drop the BO reservations outside of job_lock
+    - wifi: mac80211: reinstate IEEE80211_TX_CTL_AMPDU flag in
+      ieee80211_tx_prep_agg()
+    - xfrm4: use a full socket for local errors
+    - scsi: aic7xxx: Use default settings on the SGI O2 onboard controllers
+    - scsi: aic79xx: Fix NULL pointer dereference in device reset
+    - scsi: target: Fix demo-mode dynamic ACL dev-entry UAF vs LUN teardown
+    - 9p/xen: validate the response size from the backend
+    - 9p: don't decrement a server-owned zero nlink
+    - batman-adv: Close OGM aggregation before transmission
+    - batman-adv: mcast: validate tracker padding before forwarding
+    - batman-adv: dat: initialize orig_node of unfilled candidate slots
+    - batman-adv: fix skb leak when hard_iface is being released
+    - batman-adv: stop originator purge worker before freeing TT
+    - net: jme: keep RX MAC clock enabled for WoL
+    - ipv6: raw: fix use-after-free in rawv6_send_hdrinc()
+    - drm/vc4: hdmi: power down the BCM2712 PHY when the output is disabled
+    - drm/vc4: hdmi: always cancel the scrambling work synchronously
+    - drm/vc4: hdmi: enable scrambling before the TMDS clock starts
+    - sctp: account for chunk padding in sctp_init_cause()
+    - btrfs: sysfs: restore NOFS context on early return in
+      btrfs_sysfs_add_block_group_type()
+    - ptp: fix use-after-free in extts_fifo_show() reading tsevqs unlocked
+    - scsi: bsg: Report synchronous data copyback failures
+    - scsi: target: Verify the iSCSI ISID is null-terminated
+    - scsi: target: tcmu: Fix divide-by-zero in data_pages_per_blk store
+    - drm/loongson: Fix framebuffer selection in async cursor updates
+    - drm/loongson: Fix double free on BO initialization failure
+    - drm/loongson: Handle buffer mapping failures when clearing a BO
+    - ALSA: us122l: Add missing NULL check in usb_stream_hwdep_mmap()
+    - ALSA: us122l: Fix NULL dereference at hwdep open and release
+    - ALSA: usx2y: Initialize idle URBs before submitting streams
+    - ALSA: hwdep: Serialize DSP load requests
+    - bpf: Fix skb_pull() BUG in __bpf_redirect_neigh()
+    - ksmbd: require DELETE access for delete-on-close opens
+    - rust: cpufreq: fix `undocumented_unsafe_blocks` in
+      `PolicyCpu::from_cpu()`
+    - x86/bugs: Select the BHI mitigation based on the attack vector properly
+    - drm/i915/psr: Clear selective fetch area when duplicating plane state
+    - drm/i915/display: Add enabled pipe planes into state for selective fetch
+    - drm/i915/psr: Disable linked plane sel fetch as well
+    - drm/i915/psr: Fix SFF and CFF CTL register bit definitions
+    - drm/i915/psr: Don't clip plane state destination rectangle
+    - drm/i915/gem: Reset err for each fence entry
+    - drm/i915/display: Single scaler per pipe on WCL
+    - net: atl1c: drop oversized RX frames instead of panicking
+    - ksmbd: grant a POSIX ACL group entry only to the group's members
+    - mm/mempolicy: charge shared policy nodes
+    - tmpfs: keep the quota soft limits of an unused id
+    - tmpfs: preserve explicitly disabled quota limits
+    - mm/shmem: stop retrying folios that cannot be split
+    - mm/shmem: preserve data in clean folios when splitting fails
+    - mm/shmem: discard whole new large folios on fallocate rollback
+    - mm/shmem: rescan after nonuniform folio splitting
+    - mm/shmem: fix truncate hang in large swap entry
+    - mm/shmem: fix truncate loop after boundary swapin failure
+    - mm/shmem: fix truncation of files containing only swapin-error markers
+    - mm/mglru: don't use stack pointers when walking PUD and PMD tables
+    - mm/memfd: make f_pos accesses atomic
+    - mm/filemap: don't lose a folio lock wakeup to a signal
+    - mm/filemap: finish fault cleanup before dropping the fault lock
+    - ext2: preserve completed DIO bytes when buffered fallback fails
+    - xfs: don't skip free extents in later batches of a whole-AG FITRIM
+    - xfs: don't skip free extents of the longest length in a whole-AG FITRIM
+    - drm/v3d: Initialize timedout_batches when running a CSD job
+    - drm/v3d: Widen cache_clean_lock over the whole L2TCACTL sequence
+    - cipso: fix optlen corruption in cipso_v4_delopt()
+    - vhost-vdpa: fix pinned page leak in vhost_vdpa_pa_map() error path
+    - vringh: bound top-level re-entry into indirect tables
+    - vringh: reject empty / undersized indirect descriptor tables
+    - veth: keep carrier off when resizing channels with a down peer
+    - hwmon: (corsair-cpro) Cache fan target only after a successful command
+    - hwmon: (aquacomputer_d5next) reject short status reports
+    - hwmon: chipcap2: fix command error diagnostics
+    - hwmon: chipcap2: fix off-by-one in command mode retry loop
+    - hwmon: chipcap2: fix be16 handling
+    - hwmon: chipcap2: defer probe when IRQs are unavailable
+    - hwmon: chipcap2: enable IRQ processing when regulator is already enabled
+    - hwmon: chipcap2: balance regulator state
+    - hwmon: chipcap2: do not discard pending alarms on disable
+    - hwmon: (aquacomputer_d5next) Check maxcollection when probing AQUAERO
+      devices
+    - hwmon: (asus_wmi_sensors) Avoid global struct mutation
+    - hwmon: (hp-wmi-sensors) Avoid global struct mutation
+    - hwmon: (hp-wmi-sensors) Fix unbounded loops in scale_numeric_sensor()
+    - hwmon: (lm87) Fix drvdata type confusion in vrm_show() and vrm_store()
+    - hwmon: (nct6683) Fix incorrect struct cast in show_pwm() and store_pwm()
+    - hwmon: (peci/dimmtemp) Fix devres leak and UAF on concurrent unbind
+    - hwmon: (pmbus/q54sj108a2) Add missing NULL pointer check
+    - hwmon: (pmbus) Check return value from pmbus_thermal_add_sensor()
+    - hwmon: (pmbus) Release devres allocated memory after
+      devm_thermal_of_zone_register error
+    - hwmon: (pmbus) Fix return value check from thermal zone registration
+    - hwmon: (gpio-fan) Update the speed cache before dropping the PM
+      reference
+    - hwmon: (coretemp) Check for NULL platform device in hotplug callbacks
+    - hwmon: (sht4x) Convert update_interval to jiffies in pending data check
+    - hwmon: (aquacomputer_d5next) Avoid truncating scaled sensor readings
+    - nvme: unregister when pr_register() is given a zero new key
+    - KVM: x86/mmu: Conditionally resched when retrying gPTE walk on A/D
+      update failure
+    - KVM: x86: Conditionally resched when restarting REP string emulation
+    - KVM: nVMX: Process each host MSR entry at most once when unwinding
+      failed VM-Entry
+    - KVM: x86/mmu: Cap number of parent PTEs per SP at 1000 (the arbitrary
+      rmap limit)
+    - ipv6: reject wrapped temporary address preferred lifetimes
+    - x86/vmware: Fix i386 high-bandwidth hypercall arguments
+    - Bluetooth: hci_sync: re-enable legacy advertising on resume
+    - Bluetooth: hci_sync: pause advertising for the scan address update
+    - Bluetooth: qca: Fix the WCN3950 NVM baud rate offset
+    - ASoC: qcom: q6apm: Guard callbacks until probe data is ready
+    - x86/resctrl: Correct ABMC counter ID field width
+    - x86,fs/resctrl: Keep mbm_assign_mode in default mode at boot
+    - mm/khugepaged: flush deferred unmaps before dropping a failed folio
+    - mm/page-writeback: avoid 32-bit overflow in dirty threshold shares
+    - mm/hugetlb: fix mremap move length truncation
+    - mm/hugetlb: fix mremap deadlock when PMD sharing is possible
+    - mm/page_alloc: mark pages freed by __free_pages_core() as not tagged
+    - mm/ksm: keep soft-dirty when merging a page
+    - fs/proc/task_mmu: return -ENOTTY for unknown pagemap ioctls
+    - mm/damon/sysfs-schemes: hold damon_sysfs_lock in target_metric_store()
+    - mm: make swapoff interruptible when unusing mms/shmem
+    - mm/migrate: untag addresses when querying page nodes
+    - mm/migrate: snapshot the source nid before the misplaced migration
+    - mm/vma: update VMA iterator state on error in new VMA merge
+    - mm/cma: accept memory of multi-range CMA areas
+    - mm/cma: accept memory of CMA areas reserved at a fixed address
+    - mm: memcontrol: fix NULL pointer deref and UAF from high_work_func() on
+      dying memcg
+    - openrisc: export __mulsi3 for modules
+    - ocfs2: find the xattr entry again after defragmenting a bucket
+    - ocfs2: find the xattr entry again after converting a block to a bucket
+    - ocfs2: do not read the entry array of an empty xattr bucket
+    - ocfs2: do not index before the entry array when dividing an empty bucket
+    - ocfs2: do not read the entry array of an empty xattr block
+    - fat: hold truncate_lock in fat_write_failed()
+    - ocfs2: keep locking_state within the cluster connection lifetime
+    - ocfs2/dlm: serialize migration MLE cleanup on failure
+    - ocfs2: stop recovery before shutting down local allocators
+    - ocfs2/cluster: unlink socket containers before releasing resources
+    - ocfs2: wait for filecheck kobject release after a failed add
+    - ocfs2: cache the mount context for dentry lock callbacks
+    - x86/init: Initialize wall clock in get_rtc_noop()
+    - xfs: fix temporary cursor leak in btree shift corruption paths
+    - net/sched: sch_qfq: prevent aggregate self-replacement
+    - vhost-scsi: zero misaligned I/O bounce pages
+    - vhost: fix used ring index wrap in vhost_add_used_n_in_order
+    - iommu/virtio: Reset device before deleting virtqueues on probe failure
+    - vdpa/snet: Don't discard the DPU error in snet_send_ctrl_msg()
+    - drm/bridge: nwl-dsi: Cleanup endpoint mux control selection
+    - drm/bridge: nwl-dsi: Limit LCDIF specific sync override
+    - hwrng: virtio - prevent use-after-free after a failed restore
+    - vduse: fix VA/PA confusion in the coherent page fault path
+    - inotify: do not coalesce rename events
+    - blk-mq: end the request if getting a keyslot fails
+    - virtio_blk: use synchronous quiesce in virtblk_freeze_priv()
+    - block: Return the soft block size for compat BLKBSZGET
+    - xfs: fix wrong compat fields in xfs_ioctl32_bstat_copyin()
+    - blk-mq: fix out-of-bounds read in blk_mq_free_rqs
+    - blk-iocost: account flush sequence latency only once
+    - xfs: mark the inode preallocated for pNFS write layouts past EOF
+    - xfs: add a flag to convert unwritten extents without allocating blocks
+    - xfs: clamp a pNFS LAYOUTCOMMIT extent before computing its end
+    - xfs: cap the block count of xfs_iomap_write_direct() at one extent
+    - xfs: clamp the pNFS layout range to the maximum file size
+    - net: restore refcount ordering for lockless socket access
+    - xfs: fix recovery of partial attr removals
+    - nvmet: reject keep-alive timeouts that would overflow
+    - can: isotp: check the frame type, not just the length
+    - can: dev: can_put_echo_skb(): free skb on invalid echo index
+    - can: isotp: check the return values of can_rx_register() in isotp_bind()
+    - can: proc: reset pkg_stats atomics individually
+    - can: proc: skip stats calculation after reset in can_stat_update()
+    - can: dev: can_fill_info(): don't wake up controller if interface is down
+    - can: peak_usb: pcan_usb_fd_decode_buf(): accept short uCAN end-of-list
+      records
+    - mm/khugepaged: always recheck the pmd in try_collapse_pte_mapped_thp()
+    - mm/khugepaged: fix PMD table lock leak in try_collapse_pte_mapped_thp()
+    - mm/khugepaged: preserve dirty bits when collapsing PTE-mapped THPs
+    - mm/gup: recheck the PUD under PTL in follow_pud_mask()
+    - mm/gup: fix clearing folios in memfd_pin_folios()
+    - mm/gup: fix out-of-bounds write for nr_pages == 0 in GUP-fast
+    - mm/gup: check for overflow when converting nr_pages to bytes in GUP-fast
+    - mm/mmu_gather: fix flushing ranges with 4 GiB or larger
+    - mm/mmu_notifier: finish non-blocking interval invalidation on error
+    - mm/mmu_notifier: set ->mm only after mmgrab()
+    - mm/mremap: use pudp_huge_get_and_clear() when moving huge PUDs
+    - mm/mremap: recheck PUDs under the page table lock
+    - mm/mremap: fix moving PUD leaves
+    - mm/madvise: fix data loss from MADV_FREE on a KSM page
+    - mm/memory: reject remote COW faults on PFN mappings
+    - mm: fix unmap_mapping_range() beyond 4 GiB on 32-bit
+    - mm: fix unkillable fault loop on MAP_DROPPABLE memory
+    - mm/ksm: reset the unstable trees of all nodes
+    - mm/vma: call ->may_split() before a partial merge
+    - mm/memory-tiers: unregister empty tiers outside memory_tier_lock
+    - mm/huge_memory: set the mmu_gather page size in zap_huge_pud()
+    - mm/gup: check folio->mapping under folio lock in memfd_pin_folios()
+    - ipv6: fix device binding after failed datagram connect
+    - ovl: do not let chattr change the casefold flag
+    - net/sched: clamp skb->queue_mapping before indexing the tx queue
+    - vhost/vsock: size receive SKBs from declared payload
+    - mptcp: do not use Fast Open on MP_JOIN subflows
+    - ublk: add missing DEL_DEV_ASYNC to unprivileged permission check
+    - nvme-keyring: Add a missing key_put() call to nvme_tls_key_lookup()
+    - drm/amdgpu: Check cs flags.
+    - drm/amdgpu: parse CS IBs at the BO offset their VA mapping starts at
+    - drm/amdgpu: keep the CS user fence BO in GTT
+    - drm/amdkfd: use the queue's process info for the WPTR BO eviction fence
+    - drm/amdgpu: check amdgpu_vm_ready() in dma-buf move notify
+    - drm/amdgpu: finish GPU recovery callbacks before restarting schedulers
+    - drm/amdgpu: clear RB_OVERFLOW bit when enabling interrupts for navi10_ih
+    - drm/amdgpu: publish IH enabled before PSP programs IH_RB_CNTL
+    - drm/amd/display: Avoid closing unowned DDC pins
+    - drm/amdgpu/gfx12: disallow GFXOFF while updating the SPM VMID
+    - drm/amd/display: Fix NULL deref in dcn401_update_clocks_update_dtb_dto
+    - drm/amd/display: Drop clock requirements on DCN32 when no displays are
+      active
+    - drm/amd/display: Keep the nominal vtotal while VRR is inactive
+    - drm/amd/display: Don't select zero V_TOTAL_MIN/MAX on seamless boot
+    - drm/amdgpu: Fix duplicate dependency fence releases
+    - drm/amdgpu: Report MES ring wait timeouts.
+    - drm/amdgpu: Clamp the ATIF backlight curve to its 99 points
+    - drm/amdgpu: drop the dma-buf reference when a KFD import fails
+    - drm/amdgpu: Only enable HDMI audio if display supports it
+    - drm/amdgpu: don't drop the gang dependency fence twice
+    - nvmet: don't return memory contents beyond valid data when reading ANA
+      log page
+    - arm64: suspend: Save and restore TPIDR2_EL0 across CPU suspend
+    - arm64: mm: validate /dev/mem mmap ranges without overflow
+    - nvme-pci: add NVME_QUIRK_DMAPOOL_ALIGN_512 for KIOXIA XG10d
+    - ovl: look up the index by the decoded origin
+    - l2tp: only return sessions of the given tunnel in l2tp_session_get()
+    - drm/nouveau/nvkm: clear use.enabled when subdev init fails
+    - drm/dp: keep MOT set between messages when no_zero_sized is set
+    - drm/nouveau/devinit/gf100-: try to avoid double-running vbios scripts
+    - ALSA: ump: Fix dropped data bytes at UMP System message conversion
+    - ALSA: hda/realtek: Enable bass speakers on Alienware m17 R3
+    - ALSA: cs46xx: Handle SCB creation failures before dereferencing
+    - ALSA: bcd2000: Fix use-after-free of MIDI URBs on file close
+    - ALSA: usx2y: Refuse a retried DSP load after a failure
+    - ALSA: hda/tas2781: Only accept CRC-less V1 data if all entries are valid
+    - ALSA: line6: Reject capture buffers smaller than two packets
+    - ALSA: caiaq: free the EP4 URB when input setup fails
+    - ALSA: usx2y: Require a buffer of two URBs
+    - ALSA: usx2y: Guard the playback copy
+    - ext2: preserve IOMAP_F_DIRTY for extending direct writes
+    - net/smc: don't spin in smc_rx_recvmsg() while a pipe holds spliced data
+    - net: count last skb of each sk_backlog pass in __release_sock()
+    - net: ethernet: ti: am65-cpsw-nuss: Enable timestamping of unicast PTP
+      packets
+    - drm/etnaviv: Flush the tile status cache through both the PE and BLT
+    - mptcp: pm: kernel: use RCU to free endpoint listeners
+    - udf: don't let the extent type hide an exhausted free-space table extent
+    - udf: check the unallocated space table when it is loaded
+    - udf: fix preallocation discarding before an empty allocation extent
+    - udf: don't use eloc after the end of the unallocated space table
+    - MIPS: mm: Fix the cache error vector jump for XKPHYS kernels
+    - MIPS: sgi-ip32: Mask MACE PCI interrupts in CRIME only
+    - MIPS: sgi-ip32: Leave MACE PCI control alone in config accesses
+    - srcu: Add list_splice_init_srcu()
+    - nvme: wait for SRCU readers before splicing the namespace list
+    - nvmet: bound the traddr and trsvcid configfs writes
+    - perf/core: Don't send SIGTRAP after exec removed the event
+    - x86/nmi: Ignore negative NMI handler durations
+    - iommu/amd: Skip non-IVMD entries when parsing IVRS memory definitions
+    - arm64: kexec_file: Fix elf_headers memory leak in retry loop
+    - x86/boot: Fix off-by-one error in sme_clear_pgd()
+    - arm64: sdei: Run the event handler on the kernel vectors
+    - arm64: sdei: Preserve the interrupted context's exception registers
+    - ata: libata-pmp: disable the SEMB port on Marvell 88SM9705
+    - x86/mm: Fix global ASID handed out to two processes
+    - iommu/amd: Force device table to maximum size
+    - Revert "hugetlb: remove VMEMMAP_SYNCHRONIZE_RCU"
+    - can: replace ARPHRD_CAN type checks with can_get_ml_priv()
+    - can: protect the receive lists with a per-device lock
+    - ceph: clamp the inline data length in ceph_fill_inline_data()
+    - vxlan: Stop rejecting dynamic FDB entries with a nexthop ID
+    - mm/damon/core: move static variable last_nr_regions to damon_ctx
+    - batman-adv: tpmeter: fix u32 truncation of reported bytes
+    - batman-adv: tt: only transmit local ROAM flag together with DEL
+    - batman-adv: tt: clear ROAM flag when re-adding a pending local client
+    - batman-adv: tt: send ROAM_ADV on each roamed back client
+    - batman-adv: tt: ignore ROAM flag of received ADD changes
+    - batman-adv: tt: only update flags for TT events
+    - batman-adv: tt: don't drop local events queued during TVLV update
+    - can: raw, isotp: copy socket options outside of lock_sock()
+    - ata: libata-scsi: reject data-in commands with a data-out buffer
+    - lib/crypto: mips: Disable Octeon SHA code on little-endian kernels
+    - mtd: spi-nor: macronix: Restore fallback parameters for MX25L12805D
+    - KVM: arm64: Use kvm_s2_fault_vma_info in gmem_abort()
+    - media: microchip-isc: store the unshifted PFE_CFG0 BPS value
+    - media: microchip-isc: fix ISC_PFG_CFG0_BPS macro name typo
+    - media: microchip-isc: fix SBGGR10 Bayer pattern
+    - ALSA: usb-audio: keep MIDI input running for Roland TD-11
+    - ALSA: usb-audio: Protect Roland control activation
+    - f2fs: fix to avoid folio->mapping dereference in is_{meta, node}_folio()
+    - m68k: Fix task info flags handling for 68000
+    - f2fs: fix to check continuousness in f2fs_sync_meta_pages() correctly
+    - sctp: hold shkey across socket migration
+    - sctp: re-point retained control chunks on association migration
+    - fs/ntfs3: validate the EA value length in ntfs_read_ea()
+    - mm/hugetlb: unmap the page where the other VMA maps it
+    - mm/userfaultfd: only allocate anon_vma in CoW mappings
+    - mm/shmem: honour F_SEAL_EXEC when an ACL is set
+    - mm: memory: fix truncation removing mapped folios
+    - ipmr: prevent info-leak in pmr_cache_report()
+    - nvme-tcp: skip TLS control records while waiting for the ICResp
+    - wifi: rtw88: usb: route bmc frames via the high queue only for DTIM
+      delivery
+    - wifi: rtw88: usb: bound what the driver feeds the after-DTIM queue
+    - wifi: rtw88: usb: only let the frames a dozing station needs use the
+      after-DTIM queue
+    - wifi: rtw88: widen the ATIM window while an AP interface is up
+    - ovl: fail the mount if the casefold flag has changed
+    - dmaengine: qcom: bam_dma: Defer IRQ trigger type to device tree
+    - dmaengine: qcom: bam_dma: free interrupt before the clock in error path
+    - ALSA: hda/realtek: Add codec SSID quirk for Lenovo Yoga Pro 9 16IMH9
+    - ALSA: hda/realtek: Fix Legion 7 16ITHG6 speaker amp binding
+    - f2fs: zone: fix to avoid bio split on sequential zone
+    - f2fs: return -EIO for a lost inode block after cp_error
+    - f2fs: bound the SIT/NAT bitmaps by the checkpoint pack
+    - ASoC: amd: acp: Add DMI quirk for ASUS Zenbook S16 UM5606GA
+    - wifi: mt76: mt7921: assert sniffer on chanctx change
+    - ASoC: amd: acp-config: force SoundWire probe on HP OmniBook X Flip 16
+    - ASoC: amd: acp-config: force SoundWire probe on Dell 14S DS14265
+    - perf evsel: Restrict incremental open error unwind
+    - perf evsel: Close the fds opened so far when disabling missing features
+    - KVM: arm64: vgic: Stop the target vcpu when disabling LPIs
+    - ASoC: hdac_hda: Allocate the private data at codec driver bind
+    - ASoC: hdac_hda: Restore the codec device type on unbind
+    - PCI: cadence: Store the core controller in platform drvdata
+    - f2fs: fix to invalidate curseg if change_curseg() fails
+    - LoongArch: Don't init & online empty nodes
+    - watchdog/hpwdt: Refine hpwdt message for UV platform
+    - posix-timers: Handle the timer_[re]arm() return value
+    - mm/huge_memory: split huge PUDs when adjusting VMA boundaries
+    - PCI: dwc: Set DMA_BYPASS bit in outbound IATU CTRL2 register
+    - clk: nuvoton: ma35d1: Keep the clock count in the driver
+    - dt-bindings: clock: ma35d1: Drop CLK_MAX_IDX define
+    - dt-bindings: clock: ma35d1: Add missing WDT/WWDT parent clocks
+    - clk: nuvoton: ma35d1: Add missing WDT/WWDT parent clocks
+    - f2fs: release a removed xattr node in roll-forward recovery
+    - media: ipu6: Rename pointer to firmware context
+    - media: ipu6: Fix firmware config leak on stream start
+    - iommufd/iova_bitmap: Ensure that iova_bitmap_set() handles the full IOVA
+    - fbdev: nvidia: Convert to managed PCI and ioremap API
+    - ASoC: amd: yc: Add DMI quirk for HP OmniBook 3 Laptop 16-by0xxx
+    - assoc_array: don't lose objects when a shortcut is split on a word
+      boundary
+    - assoc_array: don't lose objects when a root shortcut is split at level 4
+    - assoc_array: move in-place insertion into a function of its own
+    - assoc_array: fill the segment cache in one place
+    - assoc_array: move node splitting into a function of its own
+    - assoc_array: move shortcut creation into a function of its own
+    - assoc_array: choose between splitting a node and a shortcut without
+      gotos
+    - assoc_array: don't chain a new shortcut onto an existing one
+    - assoc_array: keep gc's cleanup out of the live tree on allocation
+      failure
+    - smb/server: prevent file publication after tree disconnect
+    - block: restore the iterator when rejecting a misaligned bio
+    - cpufreq: CPPC: Select the frequency-invariance callback per CPU
+    - 9p: fix privport option setting wrong RDMA field
+    - dma-buf: Fix IOVA offset when linking phys vecs to sgt
+    - lib/crypto: mldsa: Check pk_len before doing pointer arithmetic
+    - lib/crypto: mldsa: Explicitly check that 'alg' is a valid value
+    - lib/crypto: mldsa: Add __must_check to mldsa_verify()
+    - btrfs: prevent deleting the wrong subvolume by ID
+    - ksmbd: enforce the read-only share flag when creating a stream
+    - ksmbd: revert fsids on durable reconnect and replay failure
+    - ksmbd: fix NULL pointer dereference in session_user_name() and
+      session_account_type()
+    - ASoC: SOF: Intel: hda-sdw-bpt: Stop active DMA before closing BPT
+      streams
+    - x86/csum: Relax the len and proto constraints in 32-bit
+      csum_ipv6_magic()
+    - drm/i915/display: Add quirk to force backlight type on some TUXEDO
+      devices
+    - drm/i915/display: Disable pipe joiner on WCL
+    - ksmbd: do not read past the DACL in the access denied debug message
+    - ksmbd: let the owner read and change the DACL when no ACE names it
+    - mm/shmem: preserve allocation errors when swapping in large entries
+    - mm/shmem: fix accounting of swapin-error markers
+    - fork: take mmap_lock before copying mm_struct
+    - mm/shmem: make shmem_file() check the file's inode
+    - mm/truncate: look again if a folio left the mapping
+    - mm/filemap: read mapping->a_ops->free_folio under i_lock
+    - mm/rmap: handle device-exclusive entries in folio_referenced_one()
+    - mm/huge_memory: properly handle refcounted PUD mappings on fork
+    - xfs: set healthmon mount cookie before publishing it
+    - hwmon: (sht15) Remove redundant dev_err()
+    - hwmon: (sht15) Stop deferred work before releasing its resources
+    - hwmon: (gpd-fan) Reset both fans to automatic on duo boards
+    - hwmon: chipcap2: fix IRQ teardown ordering
+    - hwmon: chipcap2: disable device after hwmon teardown
+    - hwmon: chipcap2: serialize access to the alarm indicators
+    - hwmon: chipcap2: synchronize ready IRQ state
+    - hwmon: (tmp108) Fix initial conversion delay and wait until ready
+    - hwmon: (coretemp) Set nr_cores only after core_data allocation succeeds
+    - inet: frags: limit the truesize of a reassembly queue
+    - mm: fix address wraparound when scanning large folio PTEs
+    - mm/page_alloc: let the highest memory node recover from hopeless state
+    - mm/vma: write lock source VMA before duplicating it in __split_vma()
+    - mm/ksm: fix userfaultfd protection during merge and unmerge
+    - mm: split out internal page_alloc.h
+    - mm: page_alloc: do not give all non-blocking requests reserve access
+    - mm: page_alloc: remove ALLOC_NON_BLOCK from ALLOC_RESERVES
+    - compiler-clang.h: Drop explicit version number from "all" diagnostic
+      macro
+    - lib/base64: silence clang-24 -Wconstant-conversion with diag pragmas
+    - ocfs2: validate move extents against a stable EOF
+    - xfs: refuse a pNFS LAYOUTCOMMIT of a range without blocks
+    - can: dev: can_dropped_invalid_skb: drop CAN XL frames on non-CAN XL
+      devices
+    - can: skb: make echo skb freeing safe in any IRQ context
+    - mm/huge_memory: fix truncate racing with PMD zapping
+    - mm/huge_memory: fix zapping migration entries for device-private THPs
+    - mm/userfaultfd: write-lock the VMA before waking waiters when
+      unregistering
+    - userfaultfd: merge fs/userfaultfd.c into mm/userfaultfd.c
+    - mm/userfaultfd: wake all waiters on unregister
+    - mm: fix deadlock of mremap() against UFFDIO_MOVE
+    - mm/ksm: fix use of a freed anon_vma at swap-in
+    - mm/ksm: check large swap-cache folios before mapping them
+    - mm/vma: don't leak the charge for stack growth
+    - mm/cma: don't release CMA pages still in use
+    - khugepaged: fix readahead lock inversion in collapse_file()
+    - ovl: pass name buffer to ovl_start_creating_temp()
+    - ovl: fix whiteout creation in casefolded directories
+    - ovl: inherit FMODE_NONOTIFY when opening directory realfiles
+    - net: reject a negative TCP header offset in qdisc_pkt_len_segs_init()
+    - drm/amdgpu: sign extend the addresses GEM_OP(GET_MAPPING_INFO) returns
+    - drm/amdgpu/userq: wait for GPU reset before mapping or unmapping queues
+    - drm/amdgpu: stop the schedulers before preparing the GPU reset
+    - drm/amd/display: Reset DET of HUBPs without a plane before outstanding
+      updates
+    - drm/amd/display: set allow_freesync before validating a new stream
+    - drm/amd/display: Signal PQ EOTF in FreeSync infopacket for DP HDR
+    - drm/amd/pm: populate unique ID for smu 13.0.7
+    - drm/amdgpu: unlock the VM and BO when attaching a KFD BO fails
+    - drm/amdgpu: don't walk the CS chunks when allocating them failed
+    - ALSA: usb-audio: qcom: Free QMI handle
+    - ALSA: usb-audio: qcom: Check the return value of qmi_handle_init()
+    - ALSA: hda/realtek: Enable mute and mic-mute LEDs on HP ENVY 17-cr0xxx
+    - drm/etnaviv: Fix NULL dereference on unbind without PPU flop reset
+    - sched/fair: Clear throttle state when leaving the fair class
+    - iommu/amd: remove obsolete domain pointer warning on release
+    - iommu/arm-smmu-v3: Handle ARM erratum for CONT under invalidation with
+      SVA
+    - ASoC: cs35l56: Increase pm_runtime autosuspend delay
+    - ASoC: cs35l56: Wait for firmware timer expiry before system suspend
+    - ALSA: hda/realtek: Fix speakers on ASUS ExpertBook PM3606CHA
+    - ALSA: hda/realtek: Fix internal mic on Minisforum V3 and V3 SE
+    - platform/chrome: Fix typos in comments
+    - platform/chrome: cros_usbpd_notify: Only use drvdata when parent is
+      GOOG0004
+    - mm/page_alloc: avoid direct reclaim and compaction for costly
+      __GFP_NORETRY allocations
+    - nvme-tcp: Validate the queue state under the queue lock in the address
+      attribute
+    - PCI: cadence: Remove device links to PHY
+    - ACPI: utils: Add exclusive AML evaluation helpers
+    - ACPI: battery: Evaluate battery methods exclusively
+    - thermal: intel: int340x: Evaluate _TMP exclusively
+    - mm/mglru: use explicit tier range in read_ctrl_pos()
+    - mm/vmscan: avoid false-positive -Wuninitialized warning, again
+    - Upstream stable to v6.18.64, v7.3.5
+
+  * Packaging resync (LP: #1786013)
+    - [Packaging] update variants
+
+ -- Edoardo Canepa <edoardo.canepa@canonical.com>  Sat, 05 Dec 2026 02:23:15 +0100
 
 linux (7.0.0-46.46) resolute; urgency=medium
 
