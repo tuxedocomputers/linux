@@ -1,4 +1,4 @@
-linux-tuxedo-7.0-24.04 (7.0.0-114045.45~24.04.2tux1) noble; urgency=medium
+linux-tuxedo-7.0-24.04 (7.0.0-114048.48~24.04.1tux1) noble; urgency=medium
 
   [ Werner Sembach ]
   * TUXEDO: Add automatic update scripts
@@ -40,7 +40,34 @@ linux-tuxedo-7.0-24.04 (7.0.0-114045.45~24.04.2tux1) noble; urgency=medium
   * TUXEDO: Fix update script for abstracted debian dir changes
   * TUXEDO: Fix file breaking build
 
- -- Tuxedo BOT <tux@tuxedocomputers.com>  Tue, 01 Dec 2026 21:08:23 +0000
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Sat, 12 Dec 2026 01:15:32 +0000
+
+linux-hwe-7.0 (7.0.0-48.48~24.04.1) noble; urgency=medium
+
+  [ Ubuntu: 7.0.0-48.48 ]
+
+  * Multiple security related fixes (LP: #2178418)
+    - SAUCE: x86/fpu: Clear XSTATE_BV[i] in guest XSAVE state if guest FPU
+      isn't in-use
+    - SAUCE: x86/fpu: Ensure guest FPU is resident in hardware when updating
+      actual XFD MSR
+    - SAUCE: KVM: arm64: vgic-its: Add preemption and signal checks in
+      scan_its_table()
+    - SAUCE: KVM: arm64: vgic: Migrate AP list in single pass without retry
+      loop
+    - SAUCE: KVM: arm64: vgic-its: Bound PINTID during ITE table restore
+    - SAUCE: KVM: x86/mmu: Flush TLBs if child SPTE is zapped when splitting a
+      huge SPTE
+    - mm/filemap: stop fault-around when the walk steps back
+
+  [ Ubuntu: 7.0.0-46.46 ]
+
+  * resolute/linux: 7.0.0-46.46 -proposed tracker (LP: #2175901)
+  * CVE-2026-99312
+    - KVM: x86: Unconditionally reset MMU context when emulating INIT
+    - KVM: SVM: Triple fault L1 on unintercepted EFER.SVME clear by L2
+
+ -- Stefan Bader <stefan.bader@canonical.com>  Wed, 02 Dec 2026 09:05:34 -0500
 
 linux-hwe-7.0 (7.0.0-45.45~24.04.2) noble; urgency=medium
 
