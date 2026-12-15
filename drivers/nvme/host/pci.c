@@ -3608,8 +3608,7 @@ static unsigned long check_vendor_combination_bug(struct pci_dev *pdev)
 		    (dmi_match(DMI_BOARD_NAME, "PRIME B350M-A") ||
 		     dmi_match(DMI_BOARD_NAME, "PRIME Z370-A")))
 			return NVME_QUIRK_NO_APST;
-	} else if ((pdev->vendor == 0x144d && (pdev->device == 0xa801 ||
-		    pdev->device == 0xa808 || pdev->device == 0xa809)) ||
+	} else if ((pdev->vendor == 0x144d && pdev->device == 0xa801) ||
 		   (pdev->vendor == 0x1e0f && pdev->device == 0x0001)) {
 		/*
 		 * Forcing to use host managed nvme power settings for
@@ -3620,6 +3619,27 @@ static unsigned long check_vendor_combination_bug(struct pci_dev *pdev)
 		if ((dmi_match(DMI_BOARD_VENDOR, "LENOVO")) &&
 		     dmi_match(DMI_BOARD_NAME, "LNVNB161216"))
 			return NVME_QUIRK_SIMPLE_SUSPEND;
+	} else if (pdev->vendor == 0x144d && (pdev->device == 0xa808 ||
+		   pdev->device == 0xa809)) {
+		/*
+		 * Forcing to use host managed nvme power settings for
+		 * lowest idle power with quick resume latency on
+		 * Samsung and Toshiba SSDs based on suspend behavior
+		 * on Coffee Lake board for LENOVO C640
+		 */
+		if (dmi_match(DMI_BOARD_VENDOR, "LENOVO") &&
+		    dmi_match(DMI_BOARD_NAME, "LNVNB161216"))
+			return NVME_QUIRK_SIMPLE_SUSPEND;
+		/*
+		 * TUXEDO IBP 14/15 Gen9 and IBP 14/15 Gen10 Intel:
+		 * Exclude some NVMes from NVME_QUIRK_SIMPLE_SUSPEND because
+		 * of high power consumption in s0ix.
+		 * - Samsung 970 EVO Plus [144d:a808]
+		 * - Samsung 980 [144d:a809]
+		 */
+		if (dmi_match(DMI_BOARD_NAME, "GXxMRXx") ||
+		    dmi_match(DMI_BOARD_NAME, "XxAR4NAx"))
+			return NVME_QUIRK_FORCE_NO_SIMPLE_SUSPEND;
 	} else if (pdev->vendor == 0x2646 && (pdev->device == 0x2263 ||
 		   pdev->device == 0x500f)) {
 		/*
@@ -3645,7 +3665,24 @@ static unsigned long check_vendor_combination_bug(struct pci_dev *pdev)
 		    dmi_match(DMI_BOARD_NAME, "NS5X_NS7XAU") ||
 		    dmi_match(DMI_BOARD_NAME, "PH4PG31") ||
 		    dmi_match(DMI_BOARD_NAME, "PH4PRX1_PH6PRX1") ||
-		    dmi_match(DMI_BOARD_NAME, "PH6PG01_PH6PG71"))
+		    dmi_match(DMI_BOARD_NAME, "PH6PG01_PH6PG71") ||
+		    dmi_match(DMI_BOARD_NAME, "XxAR4NAx"))
+			return NVME_QUIRK_FORCE_NO_SIMPLE_SUSPEND;
+	} else if ((pdev->vendor == 0x144d && pdev->device == 0xa80c) ||
+		   (pdev->vendor == 0x15b7 && (pdev->device == 0x5063 ||
+		    pdev->device == 0x5045)) ||
+		   (pdev->vendor == 0xc0a9 && pdev->device == 0x5427)) {
+		/*
+		 * TUXEDO IBP 14/15 Gen9 and IBP 14/15 Gen10 Intel:
+		 * Exclude some NVMes from NVME_QUIRK_SIMPLE_SUSPEND because
+		 * of high power consumption in s0ix.
+		 * - Samsung 990 Pro [144d:a80c]
+		 * - WD_Black SN7100 [15b7:5045]
+		 * - WD_Blue SN5100 [15b7:5063]
+		 * - Crucial P310 [c0a9:5427]
+		 */
+		if (dmi_match(DMI_BOARD_NAME, "GXxMRXx") ||
+		    dmi_match(DMI_BOARD_NAME, "XxAR4NAx"))
 			return NVME_QUIRK_FORCE_NO_SIMPLE_SUSPEND;
 	}
 
