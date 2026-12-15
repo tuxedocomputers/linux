@@ -224,15 +224,13 @@ static int fsl_asrc_request_pair(int channels, struct fsl_asrc_pair *pair)
 	enum asrc_pair_index index = ASRC_INVALID_PAIR;
 	struct fsl_asrc *asrc = pair->asrc;
 	struct device *dev = &asrc->pdev->dev;
-	unsigned long lock_flags;
 	int i, ret = 0;
 
-	spin_lock_irqsave(&asrc->lock, lock_flags);
+	guard(spinlock_irqsave)(&asrc->lock);
 
 	if (asrc->pair[pair->index] == pair) {
 		if (asrc->channel_avail + pair->channels < channels) {
 			dev_err(dev, "can't afford required channels: %d\n", channels);
-			spin_unlock_irqrestore(&asrc->lock, lock_flags);
 			return -EINVAL;
 		}
 
@@ -240,7 +238,6 @@ static int fsl_asrc_request_pair(int channels, struct fsl_asrc_pair *pair)
 		asrc->channel_avail -= channels;
 		pair->channels = channels;
 
-		spin_unlock_irqrestore(&asrc->lock, lock_flags);
 		return 0;
 	}
 
@@ -266,8 +263,6 @@ static int fsl_asrc_request_pair(int channels, struct fsl_asrc_pair *pair)
 		pair->channels = channels;
 		pair->index = index;
 	}
-
-	spin_unlock_irqrestore(&asrc->lock, lock_flags);
 
 	return ret;
 }
