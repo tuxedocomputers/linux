@@ -9194,6 +9194,7 @@ CONFIG_SND_SOC_AW88261                          policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_AW88395                          policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_AW88395_LIB                      policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_AW88399                          policy<{'amd64': 'm'}>
+CONFIG_SND_SOC_AW88399_LIB                      policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_BD28623                          policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_BT_SCO                           policy<{'amd64': 'm'}>
 CONFIG_SND_SOC_CHV3_CODEC                       policy<{'amd64': 'm'}>
