@@ -1,2 +1,3 @@
 0001-drm-i915-rc6-Disable-RC6-for-TUXEDO-InfinityBook-Pro.patch
 0002-drm-ensure-that-vblank-diff-is-never-negative.patch
+0003-nvme-pci-Add-NVMe-IDs-and-TUXEDO-IBP-Gen9-10-Intel.patch
