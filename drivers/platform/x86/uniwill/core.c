@@ -3540,6 +3540,14 @@ static const struct dmi_system_id uniwill_dmi_table[] __initconst = {
 		.driver_data = &gxxhrxx_gxxmrxx_xxxx4nxx_descriptor,
 	},
 	{
+		.ident = "TUXEDO InfinityBook Pro 14/15 - Gen11 - AMD",
+		.matches = {
+			DMI_MATCH(DMI_SYS_VENDOR, "TUXEDO"),
+			DMI_EXACT_MATCH(DMI_BOARD_NAME, "XxGP4NAx"),
+		},
+		.driver_data = &gxxhrxx_gxxmrxx_xxxx4nxx_descriptor,
+	},
+	{
 		.ident = "TUXEDO InfinityBook Max 15 Gen10 AMD",
 		.matches = {
 			DMI_MATCH(DMI_SYS_VENDOR, "TUXEDO"),
