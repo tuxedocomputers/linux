@@ -1,7 +1,7 @@
-From 13c2e2de8adaae780128e5657714b9ff482f4032 Mon Sep 17 00:00:00 2001
+From 8d04b9b0472d8179eeb0d04c6b01cd90fd504378 Mon Sep 17 00:00:00 2001
 From: Aaron Erhardt <aer@tuxedocomputers.com>
 Date: Thu, 8 Jan 2026 17:51:39 +0100
-Subject: [PATCH 2/2] drm: ensure that vblank diff is never negative
+Subject: [PATCH 2/3] drm: ensure that vblank diff is never negative
 
 Handle cases, where drivers report incorrect timestamps and negative
 time differences are calculated. If the negative difference is large
@@ -18,7 +18,7 @@ Signed-off-by: Werner Sembach <wse@tuxedocomputers.com>
  1 file changed, 8 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/drm_vblank.c b/drivers/gpu/drm/drm_vblank.c
-index f90fb2d13e423..2e0dc1de7c7ef 100644
+index 8cc8d018d353a..cc81e5598a27c 100644
 --- a/drivers/gpu/drm/drm_vblank.c
 +++ b/drivers/gpu/drm/drm_vblank.c
 @@ -1570,7 +1570,14 @@ static void drm_vblank_restore(struct drm_device *dev, unsigned int pipe)
