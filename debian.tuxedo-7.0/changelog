@@ -1,4 +1,4 @@
-linux-tuxedo-7.0-26.04 (7.0.0-115058.58tux1) resolute; urgency=medium
+linux-tuxedo-7.0-26.04 (7.0.0-115059.59tux1) resolute; urgency=medium
 
   [ Werner Sembach ]
   * TUXEDO: Add automatic update scripts
@@ -41,7 +41,17 @@ linux-tuxedo-7.0-26.04 (7.0.0-115058.58tux1) resolute; urgency=medium
   [ Georg Gottleuber ]
   * nvme-pci: Add NVMe IDs and TUXEDO IBP Gen9/10 Intel
 
- -- Tuxedo BOT <tux@tuxedocomputers.com>  Fri, 18 Dec 2026 06:19:44 +0000
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Sat, 19 Dec 2026 06:28:05 +0000
+
+linux (7.0.0-59.59) resolute; urgency=medium
+
+  * resolute/linux: 7.0.0-59.59 -proposed tracker (LP: #2193453)
+
+  * Rebase issue for Resolute Upstream Stable Patchset 2026-12-16 causes FTBFS
+    (LP: #2193329)
+    - SAUCE: drm/mediatek: Fix rebase issue with mtk_crtc_atomic_disable()
+
+ -- Mehmet Basaran <mehmet.basaran@canonical.com>  Sat, 19 Dec 2026 03:01:59 +0300
 
 linux (7.0.0-58.58) resolute; urgency=medium
 
