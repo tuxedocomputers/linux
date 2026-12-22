@@ -1,12 +1,9 @@
-linux-tuxedo-7.0-24.04 (7.0.0-115056.56~24.04.1tux1) noble; urgency=medium
+linux-tuxedo-7.0-24.04 (7.0.0-116056.56~24.04.1tux1) noble; urgency=medium
 
   [ Werner Sembach ]
   * TUXEDO: Add automatic update scripts
   * TUXEDO: Create abstracted debian directory
   * TUXEDO: Initialize abstracted debian directory
-
-  [ Aaron Erhardt ]
-  * drm: ensure that vblank diff is never negative
 
   [ Imre Deak ]
   * drm/i915/dp_mst: Reprobe connector if the IRQ ESI read failed
@@ -42,7 +39,10 @@ linux-tuxedo-7.0-24.04 (7.0.0-115056.56~24.04.1tux1) noble; urgency=medium
   [ Georg Gottleuber ]
   * nvme-pci: Add NVMe IDs and TUXEDO IBP Gen9/10 Intel
 
- -- Tuxedo BOT <tux@tuxedocomputers.com>  Wed, 16 Dec 2026 19:34:22 +0000
+  [ Quinn Valencia Cecil ]
+  * drm/vblank: Fix vblank count jumps from early restore timestamps
+
+ -- Tuxedo BOT <tux@tuxedocomputers.com>  Tue, 22 Dec 2026 16:08:10 +0000
 
 linux-hwe-7.0 (7.0.0-56.56~24.04.1) noble; urgency=medium
 
