@@ -67,7 +67,7 @@ Build-Depends:
  asciidoctor <!nodoc>,
  gcc-multilib [amd64 mips64 mips64el mips64r6 mips64r6el ppc64 sparc64] <!cross>,
  libaudit-dev,
- libbabeltrace-dev,
+ libbabeltrace2-dev,
  libdebuginfod-dev,
  libdw-dev,
  libnewt-dev,
