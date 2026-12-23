@@ -1,3 +1,390 @@
+linux (7.3.11-1) UNRELEASED; urgency=medium
+
+  * New upstream stable update:
+    https://www.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.11
+    - [riscv64] ACPI: RISC-V: Fix false warning in cppc_read_ffh() for same-CPU
+      reads
+    - gpiolib: acpi: Hold gpio_device reference in
+      acpi_dev_gpio_irq_wake_get_by()
+    - net: skbuff: limit folio refcount when rearranging skb frags
+    - crypto: algif_hash - Allow hmac(sha512) for unpriviledged users
+    - rtnetlink: queue the rtnl_getlink() reply before releasing RTNL
+    - sched_ext: Don't enable a task twice when it migrates during fork
+    - kprobes: use DEFINE_DEBUGFS_ATTRIBUTE for the enabled knob
+    - kprobes: Fix reuse_unused_kprobe() and unoptimization when disarmed
+    - kprobes: Clear KPROBE_FLAG_DISABLED in enable_kprobe() when disarmed
+    - ALSA: hda/realtek: Add micmute LED quirk for HP EliteBook 6 G2a
+    - ALSA: hda/realtek: Add mute LED quirk for HP Laptop 15s-gr0xxx
+    - can: gw: reject frame format changes in UID updates
+    - can: j1939: fix "struct j1939_ecu" refcount leak
+    - crypto: iaa - Only set cache control when the device supports it
+    - [s390x] zcrypt: Put the opened zcdn device in zcrypt_release()
+    - Drivers: hv: util: Fix transport teardown on util_probe() failure
+    - Drivers: hv: vmbus: copy dynamic IDs before dropping the lock
+    - Drivers: hv: vmbus: prevent duplicate dynamic IDs
+    - mshv: Don't free overlay pages after a failed unmap
+    - PCI: hv: Hardwire PCI_INTERRUPT_LINE and PCI_INTERRUPT_PIN to 0
+    - fsverity: Hold inode lock while building the Merkle tree
+    - kernfs: check the active count only before a node's first activation
+    - uprobes: Fix 32-bit offset truncation in find_active_uprobe_speculative()
+    - platform/loongarch: laptop: Fix backlight device lifetime on unload
+    - [amd64] x86/hyperv: Set irq_retrigger for root partition PCI/MSI irqchip
+    - writeback: pin bdi in inode_switch_wbs_work_fn() for root wb
+    - ovl: do not report atomic write limits in statx
+    - Revert "gpiolib: remove redundant callback check"
+    - ovl: check ownership before changing system.* xattrs (CVE-2026-158423)
+    - ovl: reject file handles with len below the header size
+    - ovl: do not revalidate disconnected real dentries
+    - idpf: ignore Tx timestamp replies once removal has started
+    - idpf: ignore link events once removal has started
+    - idpf: keep the mailbox up while tearing down vports on shutdown
+    - gpio: davinci: Validate ngpio against MAX_REGS_BANKS in
+      davinci_gpio_probe()
+    - gpio: grgpio: compare the irqmap size with the number of entries used
+    - gpio: grgpio: reject irqmap values outside the uirqs array
+    - gpio: mpsse: Allocate DMA-safe buffer in mpsse_write()
+    - gpio: nomadik: fix line label leak in nmk_gpio_dbg_show_one()
+    - gpio: pcie-idio-24: Fix COS_ENABLE_RISING bit definition
+    - gpio: rockchip: Unregister gpiochip on pin-range lookup errors
+    - gpiolib: Avoid undersized array bitmap in set fastpath
+    - gpiolib: don't let -ENOTSUPP from GPIO drivers leak to user-space
+    - hwmon: (adm1029) fix out-of-bounds read of fan_div in fan_show()
+    - hwmon: (adt7462) Handle TOCTOU in fan_show()
+    - hwmon: (aspeed-pwm-tacho) init cooling device before publishing
+    - hwmon: (core) Only set show/store callbacks when permissions allow
+    - hwmon: (lm93) fix out-of-bounds read of lm93_interval_map
+    - hwmon: (max6639) Fix NULL pointer dereference in suspend/resume
+    - hwmon: (npcm750-pwm-fan) Allocate persistent IRQ names
+    - init: fix early boot crash with bare initrd/initrdmem params
+    - lkdtm/usercopy: Avoid unsequenced accesses to cache_size in
+      lkdtm_usercopy_init()
+    - pmdomain: sunxi: pck600: Initialize pd->pck in probe
+    - iomap: don't read iocb->ki_pos after queueing a simple direct read
+    - ipmr: Fix use-after-free when resolving queued packets
+    - ipv4: igmp: do not send empty MODE_IS_INCLUDE records
+    - ipv4: ignore ICMP errors for IPv6 sockets that never send IPv4
+    - tcp: fix IPv4/IPv6 type confusion on receive
+    - ipv6: ioam6: skip inline insertion when the payload would not fit
+    - ipv6: mcast: do not send empty MODE_IS_INCLUDE records
+    - tcp_metrics: use SipHash to fix remote infoleak of client addresses
+    - lkdtm/bugs: Remove volatile from element_count
+    - macsec: drop the conntrack entry of delivered clones to fix a double free
+    - macvlan: drop the conntrack entry of source-mode clones to fix a double
+      free
+    - mm/huge_memory: order the MMF_HUGE_ZERO_FOLIO test before the
+      huge_zero_folio load
+    - mshv_vtl: Recheck pending work with interrupts disabled
+    - namei: don't count symlinks twice when a lookup restarts
+    - net/sched: fix rate estimator use-after-free when clearing NOLOCK
+    - net: x25: serialize route updates with device teardown
+    - vhost-vdpa: use vma_lookup() in vhost_vdpa_va_map()
+    - pinctrl: ingenic: Fix X2000 MSC0 4-bit pin group
+    - pppox: drop queued packets on channel handoff
+    - [riscv64] stacktrace: Fix NULL task pointer in ftrace_graph_ret_addr()
+    - splice: clamp an over-reported sendmsg result in splice_to_socket()
+    - splice: also clear FMODE_NOWAIT for io_uring splice and sendfile
+    - tcp: clear inherited congestion-control state for a cloned child
+    - tcp: reset congestion-control state when the route selects a new CA
+    - tun: reject iterators that are not user backed in NAPI frags mode
+    - uprobes: Fix 32-bit aliasing in valid_ref_ctr_vma()
+    - tracing/syscalls: Fix the user string argument of kexec_file_load
+    - vduse: don't set VM_IO on the domain file mapping
+    - sched_ext: Queue the kick_sync wait from set_next_task_scx()
+    - io_uring: check for room before posting the dummy skip CQE
+    - io_uring/rsrc: fix accounting for cloned buffers with huge pages
+    - io_uring/waitid: return -EAGAIN for a non-blocking pidfd
+    - io_uring/futex: return a wait's data to the cache when it fails to arm
+    - sched_ext: Fix the stall watchdog testing and blaming the wrong sched
+      under bypass
+    - pmdomain: mediatek: Don't power off default-off domains in probe cleanup
+    - Bluetooth: hci_conn: Refuse new connections once HCI_UP is cleared
+    - misc: fastrpc: fix init ordering race in rpmsg probe
+    - misc: fastrpc: fix context leak and hang on signal-interrupted invoke
+    - nvmem: retain the provider node until device release
+    - nvmem: core: reject reads and writes beyond the device size
+    - misc: fastrpc: make put_work scheduling lock-free
+    - fuse: use "vdax" naming for virtiofs DAX
+    - virtiofs: fix DAX range leak on unmount
+    - fuse: don't take a lookup count on the root inode
+    - virtiofs: fix forget leak on submount unmount
+    - mptcp: annotate lockless access to sk->sk_err
+    - mptcp: return EOF after a DATA_FIN, as TCP does
+    - watchdog: octeon-wdt: Serialise countdown and IRQ state with per-CPU raw
+      spinlock
+    - watchdog: dw_wdt: manage reset line during system suspend/resume
+    - watchdog: dw_wdt: Guard shared IRQ handler during system suspend and
+      resume
+    - Revert "i2c: virtio: Avoid hang by using interruptible completion wait"
+    - Revert "usb: pci-quirks: always assert xHCI OS ownership"
+    - perf/core: Fix stuck rotate_disable on fork() inheritance error
+    - firewire: ohci: Cancel isochronous work before freeing context
+    - [s390x] dis: Mark insn_length() __always_inline
+    - [s390x] tape: Cancel delayed work on device removal
+    - [s390x] probes: Blacklist functions to avoid recursion
+    - [s390x] kprobes: Ignore exceptions from user space
+    - i2c: cadence: Preserve control register settings when clearing slave FIFO
+    - i2c: imx: do not carry the interrupt status over to the next transfer
+    - i2c: mediatek: reset hardware before unmapping and freeing DMA buffers
+    - i2c: mlxbf: Avoid out-of-bounds read in mlxbf_i2c_smbus_write_data()
+    - i2c: mxs: terminate and unmap DMA before releasing bounce buffer
+    - i2c: rk3x: Do not sleep in atomic polling transfers
+    - i2c: muxes: pca954x: fix cleanup ordering in pca954x_cleanup()
+    - i2c: muxes: pca954x: free parent IRQ before dismantling IRQ domain
+    - vdpa/mlx5: Bound the KLM count of the user MR
+    - vdpa/mlx5: Fix error cleanup when VQ setup fails in .dev_add
+    - vdpa/mlx5: Increase the maximum virtqueue size
+    - vdpa/mlx5: Don't flush the workqueue under reslock
+    - watchdog: booke_wdt: do not reset 4xx boards when stopping the watchdog
+    - watchdog: booke_wdt: wait for the other CPUs to update the watchdog
+    - watchdog: imx2_wdt: Request the pretimeout IRQ after setting driver data
+    - watchdog: imx2_wdt: Use dev_err_probe() for the clock lookup
+    - watchdog: imx2_wdt: Allow deferred probe
+    - watchdog: qcom: do not modify the platform resource in probe
+    - watchdog: realtek_otto: do not sleep in the restart handler
+    - watchdog: orion: clear pending timer events when stopping on Armada
+    - watchdog: orion: apply a new pretimeout immediately
+    - mptcp: arm the rtx timer if a push leaves data behind
+    - mptcp: reset the subflow on abort after fallback
+    - mptcp: close a subflow reset for a bad mapping
+    - mptcp: drop non-MP_JOIN cookie ACKs on PM listeners
+    - mptcp: send the infinite map in a single segment
+    - mptcp: start close timeout on initial sf shutdown
+    - mptcp: do not fallback while old data is in flight
+    - mptcp: stop resending data to a peer that fell back
+    - mptcp: don't resend data acked without MPTCP opts
+    - pmdomain: imx: gpc: Abort power-on on reset clock failure
+    - pmdomain: mediatek: mfg: Handle MT8196 EB clock enable errors
+    - pmdomain: rockchip: remove subdomain links before the domains on error
+    - pmdomain: samsung: Fix potential stale domain on probe failure
+    - pmdomain: starfive: Fix potential stale domains on probe failure
+    - pmdomain: sunxi: Unregister D1 PPU domains on driver removal
+    - pmdomain: ti: Unregister TI SCI power domains on removal
+    - pmdomain: actions: Fix potential stale domains on probe failure
+    - pmdomain: arm: Unregister SCPI domains on removal
+    - pmdomain: imx8mp-blk-ctrl: fix suspend/resume order
+    - [loong64] Avoid livelock when saving sctx_info in signal frame
+    - [loong64] BPF: Fix the offset of stptr.w and stptr.d stores
+    - [loong64] Call fixup_exception() for unaligned accesses
+    - [loong64] Enforce 16-byte alignment for rt_sigreturn() frames
+    - [loong64] Fix breakpoint slot reusing between single-step and hbp
+    - [loong64] Fix off-by-one in bt_address() exception vector check
+    - [loong64] Fix PCALA64 relocations across a page in modules
+    - [loong64] Fix preemptible warnings from smp_processor_id()
+    - [loong64] Fix return address offset in function graph tracing
+    - [loong64] Handle faults when saving and restoring FTOP
+    - [loong64] Mask FCSR Cause bits against Enable bits in do_fpe()
+    - [loong64] Only send SIGTRAP signal for ptrace single-step in do_watch()
+    - [loong64] Probe ftop instead of eflags for LBT sigcontext access
+    - [loong64] Use larch_insn_read() for the step target instruction
+    - [loong64] Use pmdp_get() in spurious_fault()
+    - drm/vblank: Stop drm_crtc_wait_one_vblank() when vblank is turned off
+    - drm/hyperv: wait for flip_done instead of vblanks in commit tail
+    - drm/nouveau/bar: implement XAL_EP UFLUSH for Hopper and Blackwell
+    - drm/nouveau/bar: order BAR2 WC writes before the GSP-RM flush read
+    - drm/nouveau/mmu: sparsify bootstrapped BAR2 VMM
+    - drm/bridge: ite-it66121: fix silent probe regression due to reset timing
+    - drm/exynos: dpi: fix panel node reference leak
+    - drm/amd/pm: use the VBIOS trained UCLK levels on the MacBookPro16,1
+    - drm/amd/pm: fix hwmon power1_input above 2147 W
+    - drm/amdgpu/gfx11: fix mutex unlock position for ucode loading
+    - drm/amdgpu/gfx11: disable gfx pipe1 support
+    - drm/amdgpu/gfx12.1: fix mutex unlock position for ucode loading
+    - drm/amdgpu/gfx12: fix mutex unlock position for ucode loading
+    - drm/amd/display: Add set_low_power_state for DCN315 clk_mgr
+    - drm/amd/display: Bound the DMCUB tracebuffer debugfs by its window
+    - drm/amd/display: Compute FRL MST DSC bandwidth in 64 bits
+    - drm/amd/display: Count free MST time slots like DRM in increase_dsc_bpp()
+    - drm/amd/display: Give an unallocated MST payload no old time slots
+    - drm/amd/display: Offset the DSC fairness vars by link in the MST loops
+    - drm/amd/display: Take the bandwidth as u32 in kbps_to_peak_pbn
+    - drm/amdgpu: always clear stable_pstate_ctx in amdgpu_ctx_fini
+    - drm/amdgpu: Check correct field in amdgpu_ttm_tt_is_userptr()
+    - drm/amdgpu: clear ring backup pointer on init failure
+    - drm/amdgpu: send MES limit_single_process change on the scheduler pipe
+    - drm/amdgpu: skip ras error reset in gpu reset only when uniras is enabled
+    - drm/amdgpu: Unreserve the GART BO before freeing it on bind failure
+    - drm/amdgpu: use pci_set_master in amdgpu_device_mode1_reset
+    - drm/amdkfd: avoid NULL kfd_process_device in kfd_profiler_pmc
+    - drm/amdkfd: bound APU available memory by host available memory
+    - drm/amdkfd: bound the APU GTT pool size by KFD's system memory limit
+    - drm/amdkfd: fix eviction of a secondary context used after execve()
+    - drm/amdkfd: Fix overlapping MQD update flags
+    - drm/amdkfd: reject KFD fd inherited across execve
+    - drm/amdkfd: Report the full SDMA firmware version
+    - drm/amdkfd: Update the perfcount bit on existing GFX12 queues
+    - kbuild: Move clang's -Wunsequenced-volatile to W=2
+    - spi: omap2-mcspi: align the K3 DMA transfer limit
+    - [s390x] uvdevice: Fix UVC bit for retrieve secret ioctl
+    - [s390x] uvdevice: Fix UVIO_SUPP_UDEV_INFO definition
+    - [amd64] KVM: x86/mmu: Allocate shadow paging metadata only from core
+      KVM_RUN loop
+    - [amd64] KVM: x86/mmu: Allocate shadow paging metadata under slots_lock,
+      not slots_arch_lock
+    - [amd64] KVM: x86: Don't fall back to hrtimer when switching from hrtimer
+      to hv timer
+    - [amd64] KVM: x86: Compute the LVTT mask on-demand
+    - [amd64] KVM: x86: Force one-shot if the guest puts the local APIC timer
+      into a reserved mode
+    - [amd64] KVM: x86: Cancel the hypervisor timer before the local APIC's
+      hrtimer
+    - [amd64] KVM: x86: Explicitly cancel the hypervisor timer on writes to
+      MSR_IA32_TSC_DEADLINE
+    - [amd64] KVM: x86: Preserve expired_tscdeadline if the vCPU has a queued
+      timer IRQ
+    - [amd64] KVM: x86: Fully reset APIC timer when disarming/postponing
+      deadline/expiration
+    - [amd64] KVM: x86: Cancel the HV timer when updating the divide count
+    - [arm64] KVM: arm64: Do not free split_page_cache in
+      kvm_arch_flush_shadow_all()
+    - [arm64] KVM: arm64: Fix THP block mapping when the PMD level is folded
+    - [arm64] KVM: arm64: Give AArch32 guests' CLIDR reads the vCPU's CLIDR_EL1
+    - [arm64] KVM: arm64: Fix fault reporting when the walk configuration is
+      invalid
+    - [arm64] KVM: arm64: Handle trapped reads of SCTLR2_EL2
+    - [arm64] KVM: arm64: Load no-access permissions when S1PIE or S1POE is
+      hidden
+    - [arm64] KVM: arm64: Mark HACR_EL2 as non-VNCR
+    - [arm64] KVM: arm64: nv: Reset MMIO state when committing a nested
+      exception
+    - [arm64] KVM: arm64: nv: Upgrade sub-page TTL hint to maximum size
+    - [arm64] KVM: arm64: nv: Fix AT emulation for TCR2_EL1
+    - [arm64] KVM: arm64: nv: Update the shadow MMU's VMID for AT emulation
+    - [s390x] KVM: s390: Disallow 2G pages for guests up to 2G
+    - [s390x] KVM: s390: Fix *_test_and_clear_softdirty() functions
+    - [s390x] KVM: s390: Fix _crste_fc1()
+    - [s390x] KVM: s390: Fix dat_entry_walk() with DAT_WALK_CONTINUE
+    - [s390x] KVM: s390: Fix dat_split_crste()
+    - [s390x] KVM: s390: Fix minor UB issue
+    - [s390x] KVM: s390: Fix noinstr for sie64a()
+    - [s390x] KVM: s390: Fix potential leak in kvm_s390_get_io_int()
+    - [s390x] KVM: s390: Fix race in _do_shadow_crste()
+    - [s390x] KVM: s390: Fix race in gmap_clear_young_pte()
+    - [s390x] KVM: s390: Fix soft-dirty handling in _gmap_link()
+    - [s390x] KVM: s390: Only allocate page table when cmma is enabled
+    - [s390x] KVM: s390: Properly adjust page size before calling _gmap_link()
+    - [s390x] KVM: s390: Return proper error if kvm_s390_fixup_prefix() fails
+    - [s390x] KVM: s390: Small miscellaneous CMMA fixes
+    - [s390x] KVM: s390: ucontrol: Do not mask -ENOMEM when translating
+    - [s390x] KVM: s390: vsie: Drop shadow gmaps when a memslot is deleted or
+      moved
+    - [s390x] KVM: s390: vsie: Fix improper shadowing of non-present host ptes
+    - [s390x] KVM: s390: Fix NULL ptr dereferences in case of gisa race
+    - [s390x] KVM: s390: Fix race in handle_essa()
+    - drm/exynos: fimd: handle runtime resume failure for DP clock
+    - drm/exynos: hdmi: free EDID on connector update failure
+    - drm/exynos: scaler: Fix runtime PM reference leak in scaler_commit
+    - virtio_ring: add virtqueue_enable_cb_delayed_max
+    - virtio_balloon: submit reported pages as individual buffers
+    - vduse: drop the stale v1 member from vduse_iotlb_entry_v2's doc
+    - vhost-vdpa: reject zero-size unmap
+    - nvdimm: virtio_pmem: reset the device if nvdimm_bus_register() fails
+    - idpf: Fix vport IRQ name leak on request failure
+    - idpf: fix kernel-doc parameter descriptions
+    - idpf: fix use-after-free in the PTP auxiliary worker
+    - idpf: release PTP before freeing vports on the init task error path
+    - tools: hv: Zero unused bytes in KVP pool records
+    - pinctrl: qcom: sm8750: add the I2C strong pull-up bit
+    - vfio/ccw: Flush notoper_work before returning from reset
+    - [arm64] pinctrl: qcom: lpass-lpi: Don't touch reserved pins
+    - ASoC: ops: Fix volume limit for SX controls
+    - ASoC: fsl_sai: Enter cache-only mode before disabling clocks
+    - crypto: nx - Fix double of_node_put() in find_nx_device_tree()
+    - [arm64] dts: allwinner: a523: drop the PA GPIO interrupt
+    - macvlan: reset conntrack on broadcast delivery
+    - drm/edid: Fix sync polarity of DMT 1920x1080@60Hz
+    - ASoC: amd: acp3x-es83xx: Add HP GPIO active-low quirk for Huawei BOM-WXX9
+    - accel/qaic: hold dma_resv lock when mapping imported buffers
+    - net: gro: set the inner transport header of encapsulated fraglist packets
+    - net: gso: count the inner UDP header of encapsulated UDP GSO packets
+    - net: gso: count the SCTP header of encapsulated SCTP GSO packets
+    - gpio: mvebu: report the PWM polarity in .get_state()
+    - gpio: mvebu: restore line configuration in the noirq phase
+    - [amd64] drm/i915/scaler: Prune YUV420 modes against the max source width
+    - [amd64] drm/i915/perf: Enable the stream before installing its fd
+    - [amd64] drm/i915/perf: Remove sysfs group on OA config idr_alloc() failure
+    - xsk: Annotate the lockless accesses of cached_need_wakeup
+    - PCI: dwc: Fix uninitialized pre_pos in dw_pcie_remove_ext_capability()
+    - libeth: xsk: Count each XDP_TX buffer on its own
+    - xdp: Size zero-copy skbs from the data, not the frame size
+    - intel: Copy the exact length of XSk packets to skbs
+    - tcp: Don't allow changing l3mdev between bind() and listen().
+    - tcp: Use icsk_bind_hash->l3mdev in __inet_bhash2_update_saddr() and
+      __inet_inherit_port().
+    - tcp: Fix MTU probe with zerocopy or devmem skb.
+    - perf/core: Preserve the hardware index field for missing branch stacks
+    - perf/core: Fix missing namespace and cgroup sideband records
+    - perf/x86/intel/uncore: Fix use-after-free in uncore_type_exit()
+    - net/mlx5e: Hold netdev instance lock for XDP features on profile change
+    - gpio: bound the gpiochip ID allocation
+    - gpio: pcie-idio-24: mark FET outputs and isolated inputs as
+      fixed-direction
+    - kernfs: deactivate a new node before publishing its id
+    - kernfs: RCU free a new node that was already in the idr
+    - kernfs: don't take a failed id allocation for a wrap
+    - fs: order the i_readcount increment before the break_lease() check
+    - autofs: use a generation counter for expiry waiters
+    - fork: make init_task the parent of idle tasks
+    - tsacct: don't read the leader of a reaped thread
+    - block: drop the claim on a rejected write open by path
+    - pidfs: don't report ppid 0 for a task being reaped
+    - tracing: Fix double free of event probe data on registration failure
+    - kernfs: fix a race on the count of mmapped files
+    - iomap: don't report -EINTR from direct I/O to fserror
+    - bootconfig: Reject unexpected data after null character
+    - tools/bootconfig: Add tests for unclosed brace position and mixed-kv
+      limits
+    - tools/bootconfig: Return parse errors for standalone configs
+    - tls: fix length underflow in tls_enc_record()
+    - drm/exynos/gem: Drop extra "0x" prefix in front of "%pad" format
+    - drm/exynos: reject zero-sized plane destination
+    - drm/exynos: dp: Enable pipe clock from encoder enable/disable callbacks
+    - tun: disallow CAIF and InfiniBand link types in TUNSETLINK
+    - net/sched: taprio: fix race between taprio_change() and advance_sched()
+    - veth: order rx_notify_masked store before __napi_schedule()
+    - veth: order rx_notify_masked store in the veth_poll() re-arm path
+    - octeontx2-af: cn20k: fix X2 rule in X4 slot matching all traffic
+    - net/packet: reject MSG_SPLICE_PAGES in tpacket_snd()
+    - gpio: uniphier: Use raw spinlock for register updates
+    - net: tun_vnet: validate hdr_len after skipping header padding
+    - tap: clamp zero-copy copylen to remaining payload length
+    - tun: clamp zero-copy copylen to remaining payload length
+    - net: bgmac: rate limit RX error messages
+    - net: bgmac: fix RX frame length check
+    - net/sched: protect indev name lookup with RCU
+    - vlan: Inherit rx_uses_md_dst in the MACsec offload ops
+    - bnxt_en: Do not reset BQL of TX queue 0 when stopping an XDP ring
+    - bnxt_en: Restart queues without unused AGG rings
+    - bnxt_en: Return XDP_TX fragments when freeing a TX ring
+    - tipc: fix incorrect initialization of replicast node counter
+    - drm/vkms: widen the packed pixel offset to size_t
+    - veth: wait for in-flight XDP before unregistering rxq with GRO on
+    - tcp: fix divide by zero in tcp_rcvbuf_grow()
+    - tcp: fall back to a copy at the folio refcount limit
+    - tipc: fix memory leak in tipc_node_xmit()
+    - drm/xe/xe_late_bind_fw: Correct fan count parsing
+    - drm/xe/guc: Restore TDR timeout when resubmitting jobs after GT reset
+    - drm/xe/guc: Fix chunk boundary overrun in crash dump check
+    - drm/xe/guc: Reduce GuC log snapshot chunk size to 16 KiB
+    - kbuild: inhibit all Python bytecode writing
+    - kbuild: fix bash-completion for make on newer versions
+    - kconfig: merge_config.sh: preserve mismatch warnings with -r
+    - firewire: sbp2: use coherent DMA for the management ORB login response
+    - nospec: hide the resulting array index mask from the compiler too
+    - reset: core: honour optional resets when the GPIO fallback returns -ENOENT
+    - ovl: compare lower idmaps by their mappings
+    - iomap: only poll direct I/O that is a single bio
+    - [s390x] probes: Add missing fixup for bctgr and bic
+    - [s390x] kprobes: Disable probing of ssm,lpsw,lpswe and lpswey
+    - i2c: imx: wait for a DMA transfer in one helper
+    - i2c: imx: unmap the DMA buffer when a transfer is terminated
+    - watchdog: Replace __MODULE_STRING() with __stringify()
+    - watchdog: orion: arm the pretimeout timer only when a pretimeout is set
+    - sched/core: Avoid requeueing a singleton balance callback
+    - netfilter: disable br_netfilter in user namespaces
+    - hwmon: (npcm750-pwm-fan) serialize PWM register updates
+
+ -- Salvatore Bonaccorso <carnil@debian.org>  Wed, 23 Dec 2026 11:17:28 +0100
+
 linux (7.3.10-1) unstable; urgency=medium
 
   * New upstream stable update:
